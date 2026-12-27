@@ -24,3 +24,7 @@ Generated folders are new private workspaces, not the public kit. Use the same P
 - Export: `python3 tools/registry.py export ./workspace-private`; retain output in an approved private place.
 - Query: `python3 tools/registry.py sqlite ./workspace-private ./registry-view.sqlite`; creates a new disposable database and verifies its contents. Existing path refused; choose a fresh path for rebuild.
 - Manual: pass a staged operation and current export to the designated publisher. No connector is assumed. See [contract](../docs/git-registry.md) and [recipe](../recipes/repo-registry.md).
+
+## Optional Sheets registry
+
+Use the [Sheets installer contract](../docs/sheets-registry.md) for the offline request planner, typed-grid and formula readback, portable export/restore, and manual fallback. No credentials or network access are needed by the local planner.

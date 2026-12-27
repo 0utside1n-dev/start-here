@@ -1,11 +1,9 @@
-# Google Drive / Sheets — candidate route
+# Google Drive / Sheets — connected registry
 
 - Result: private native workbook and shared context folder. No GitHub requirement.
-- Prerequisites: account and explicit target; either suitable connector with read/write or user-mediated Sheets UI/import. Confirm cost and permission. Start with synthetic data, not live migration.
-- Connection: user selects provider auth and private folder; verify read and scoped write against a disposable sample. Check actual account/target before creation. No secret in chat.
-- Mapping: create START HERE, Tasks (ID/outcome/done-when/status/owner/blocker/receipt/next), Dependencies (task/dependency), Handoffs (ID/task/time/actor/event/evidence/open/next/authority), Decisions (ID/time/owner words/scope/status), Context (ID/path/use/trigger/version), derived Ready (read-only). Stable IDs independent of rows.
-- Ready logic: not_started AND every dependency done AND no blocker; missing dependency is not ready. Do not write formulas' output cells. Keep one writer until exclusive claims are proven elsewhere.
-- Apply: use verified native tools or manual UI, write synthetic data from `examples/event.json`, reload cells, inspect formula outcomes and duplicate-ID rejection procedure. Export JSON/CSV and verify counts and reference integrity. Test restore in an isolated copy before switching authority.
-- Status: detailed native template/generator and real Sheets write/readback, formula and fresh-session trials pending. Do not declare installed from this outline alone.
-
-- Optional connected route: choose the native Google Drive and/or Sheets connector, [Composio](composio.md), or manual import/export according to the actual host. The [repository-native registry](repo-registry.md) is independently adoptable; no Sheets/Drive account is a prerequisite for it.
+- Start: choose a single writer, private account and folder; verify actual access. Use native Drive/Sheets connector, [Composio](composio.md), or the [manual route](../templates/sheets-manual.md). No new account or paid service is mandatory for the other rungs.
+- Install: follow the [installer contract](../docs/sheets-registry.md). The local planner generates actual Sheets API requests, typed values, formula cells and warning-only derived protections. It never contacts Google itself.
+- Qualify: create a fictional workbook, check private destination, run dependency tests, export and restore to a second private workbook, reopen and verify. Do not change an existing workbook's writer or migrate private records during testing.
+- Work: use the portable question/task/decision/context rules; read task identifiers and current state, record ownership, save and reopen, append handoff. Ready is advisory, not an atomic claim. Enforce named Google identities separately if needed; shared identities cannot provide per-session writer restrictions.
+- Upgrade: use a verified export/restore and explicit cutover to Git or a transactional Worker; never run both stores as active writers.
+- Status: installer, export and restore locally and connector-tested with synthetic records. Manual UI, independent cross-provider adoption, distinct-account denial and live migration are still unqualified.

@@ -15,4 +15,8 @@ See `examples/event.json`. The starter validator checks basic IDs, references, s
 
 ## Git-backed storage
 
-The [Git event format](git-registry.md) uses these same collections and IDs, adding revisions and claim IDs during replay. A local SQLite projection is not authoritative. Exports remain portable; the current preview validates exports but does not yet implement live import/cutover to other providers.
+The [Git event format](git-registry.md) uses these same collections and IDs, adding revisions and claim IDs during replay. A local SQLite projection is not authoritative. Exports remain portable. The Sheets installer can seed a newly created workbook from a validated portable export; live cutover remains unqualified.
+
+## Sheets-backed storage
+
+See [installer contract](sheets-registry.md) for the seven-tab mapping, checked export and restore. Unknown fields are retained in JSON text columns. The default single-writer route and warning-only formula protections are advisory, not transactional claims.

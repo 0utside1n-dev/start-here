@@ -17,7 +17,7 @@ If your assistant can read a repository, point it at [AGENTS.md](AGENTS.md). You
 | 0. Ordinary chat | One portable record and handoff | [START HERE](START-HERE.md) |
 | 1. Shared files/project | Durable context across sessions | [Files](recipes/files.md) |
 | 2. Repository-native registry | Git-backed tasks, claims, history, SQLite view | [Registry](recipes/repo-registry.md) · [GitHub](recipes/github.md) |
-| 3. Connected workspace | Optional Sheets registry, Drive files, app workflows | [Sheets and Drive](recipes/sheets.md) · [Composio](recipes/composio.md) |
+| 3. Connected workspace | Optional Sheets registry, Drive files, app workflows | [Sheets and Drive](recipes/sheets.md) · [Installer](docs/sheets-registry.md) · [Composio](recipes/composio.md) |
 | 4. Worker | Authenticated, transactional shared registry | [Worker](recipes/worker.md) |
 | 5. Collaboration | Distinct agents, delivery and coordination | [Collaboration](recipes/collaboration.md) |
 

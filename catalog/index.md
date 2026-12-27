@@ -23,3 +23,4 @@ Generated from capabilities.json; change the source, not this view.
 | [Sheets route](../recipes/sheets.md) | connector | connect, tool_select, revoke | 0.1 |
 | [Git event registry and staged operations](../recipes/repo-registry.md) | workflow | session_start, claim, handoff, save, finish, migrate, recover, collaborate, install | 0.1 |
 | [Git registry operation contract and SQLite view](../docs/git-registry.md) | tool | generate, diagnose, claim, save, recover | 0.1 |
+| [Sheets registry install, export and restore](../docs/sheets-registry.md) | workflow | session_start, install, claim, handoff, save, finish, migrate, recover, generate, diagnose | 0.1 |
