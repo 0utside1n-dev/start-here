@@ -6,7 +6,7 @@
     {"id":"host.project","title":"Native project or shared library","level_hint":1,"status":"documented","requires":["workspace.core"],"optional":["storage.files"],"recipe":"recipes/files.md"},
     {"id":"registry.repo","title":"Git event registry with SQLite projection","level_hint":2,"status":"connector-tested","requires":["workspace.core"],"optional":["storage.files","repo.github","connector.composio"],"recipe":"recipes/repo-registry.md"},
     {"id":"connector.composio","title":"Composio cross-provider integration route","level_hint":2,"status":"documented","requires":["workspace.core"],"optional":[],"recipe":"recipes/composio.md"},
-    {"id":"connector.github","title":"Native GitHub connector","level_hint":2,"status":"read-tested","requires":["workspace.core"],"optional":["connector.composio"],"recipe":"recipes/github.md"},
+    {"id":"connector.github","title":"Native GitHub connector","level_hint":2,"status":"connector-tested","requires":["workspace.core"],"optional":["connector.composio"],"recipe":"recipes/github.md"},
     {"id":"connector.google.drive","title":"Google Drive connection","level_hint":3,"status":"candidate","requires":["workspace.core"],"optional":["connector.composio"],"recipe":"recipes/sheets.md"},
     {"id":"connector.google.sheets","title":"Google Sheets connection","level_hint":3,"status":"candidate","requires":["workspace.core"],"optional":["connector.composio"],"recipe":"recipes/sheets.md"},
     {"id":"connector.google","title":"Google workspace route (legacy umbrella; manual or scoped connection)","level_hint":3,"status":"candidate","requires":[],"optional":["connector.google.drive","connector.google.sheets","connector.composio"],"recipe":"recipes/sheets.md"},
@@ -18,7 +18,8 @@
     {"id":"registry.worker.adopt","title":"Adopt a compatible existing Worker registry","level_hint":4,"status":"candidate","requires":["workspace.core","registry.gateway","backup.external"],"optional":["registry.sheets","repo.github","registry.repo"],"recipe":"recipes/worker.md"},
     {"id":"backup.external","title":"Independent recoverable backup and export","level_hint":4,"status":"candidate","requires":["workspace.core"],"optional":["repo.github","storage.files"],"recipe":"playbooks/recovery.md"},
     {"id":"collaboration.manual","title":"Distinct coordinated task owners","level_hint":5,"status":"documented","requires":["workspace.core"],"optional":["storage.files","registry.sheets","registry.worker.adopt","registry.worker.install","registry.repo"],"recipe":"recipes/collaboration.md"},
-    {"id":"collaboration.inbox","title":"Optional authenticated messaging and wake service","level_hint":5,"status":"candidate","requires":["collaboration.manual"],"optional":["registry.worker.adopt","registry.worker.install"],"recipe":"recipes/collaboration.md"}
+    {"id":"collaboration.local-inbox","title":"Trusted-local message and receipt ledger","level_hint":5,"status":"local-tested","requires":["collaboration.manual"],"optional":[],"recipe":"docs/local-inbox.md"},
+    {"id":"collaboration.inbox","title":"Optional authenticated messaging and wake service","level_hint":5,"status":"candidate","requires":["collaboration.manual"],"optional":["registry.worker.adopt","registry.worker.install","collaboration.local-inbox"],"recipe":"recipes/collaboration.md"}
   ],
   "modules": [
     {"id":"context.navigation","kind":"context","title":"Context discovery","path":"playbooks/context.md","requires":["workspace.core"],"triggers":["session_start","capability_change","tool_select"],"version":"0.1"},
@@ -43,6 +44,7 @@
     {"id":"workflow.sheets-registry","kind":"workflow","title":"Sheets registry install, export and restore","path":"docs/sheets-registry.md","requires":["registry.sheets"],"triggers":["session_start","install","claim","handoff","save","finish","migrate","recover","generate","diagnose"],"version":"0.1"},
     {"id":"adapter.provider","kind":"workflow","title":"Provider adapters and manual continuation","path":"recipes/providers.md","requires":["workspace.core"],"triggers":["session_start","capability_change","tool_select","install","handoff"],"version":"0.1"},
     {"id":"workflow.github-publication","kind":"workflow","title":"Trusted Git-data publication through connector","path":"docs/github-connected-registry.md","requires":["registry.repo"],"triggers":["install","claim","save","recover","diagnose"],"version":"0.1"},
+    {"id":"tool.local-inbox","kind":"tool","title":"Trusted-local inbox and receipt ledger","path":"docs/local-inbox.md","requires":["collaboration.local-inbox"],"triggers":["collaborate","handoff","install","recover","diagnose"],"version":"0.1"},
     {"id":"runtime.worker-source","kind":"runtime","title":"Local Worker and D1 source candidate","path":"worker/README.md","requires":["registry.worker.install"],"triggers":["install","deploy","claim","save","recover","diagnose","migrate"],"version":"0.1"}
   ]
 }
