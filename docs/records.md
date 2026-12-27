@@ -12,3 +12,7 @@
 - JSON export: keep schema version, all collections and original IDs; preserve unknown fields on migration. Check duplicates, links and counts before adopting a new writer. Take a recoverable backup first.
 
 See `examples/event.json`. The starter validator checks basic IDs, references, statuses, cycles and done-task receipts; it is not a transactional database or an access control system.
+
+## Git-backed storage
+
+The [Git event format](git-registry.md) uses these same collections and IDs, adding revisions and claim IDs during replay. A local SQLite projection is not authoritative. Exports remain portable; the current preview validates exports but does not yet implement live import/cutover to other providers.

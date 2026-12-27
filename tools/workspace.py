@@ -57,7 +57,7 @@ def dependencies(target, caps):
     return ordered
 
 def validate_profile(profile, caps):
-    if profile.get("schema_version") != "0.1" or profile.get("authoritative_store") not in {"manual", "files", "sheets", "worker", "github"}:
+    if profile.get("schema_version") != "0.1" or profile.get("authoritative_store") not in {"manual", "files", "sheets", "worker", "github", "git"}:
         raise ValueError("Invalid profile schema/store")
     if set(profile.get("selected", [])) - set(caps):
         raise ValueError("Unknown selected capability")
@@ -121,7 +121,7 @@ def render_index(root=ROOT):
         lines.append(f"| [{m['title']}](../{m['path']}) | {m['kind']} | {', '.join(m['triggers'])} | {m['version']} |")
     return "\n".join(lines) + "\n"
 
-def generate(dest, name, apply=False, root=ROOT):
+def generate(dest, name, apply=False, root=ROOT, route="files"):
     dest = Path(dest).absolute()
     if not name.strip():
         raise ValueError("Workspace name required")
@@ -136,17 +136,35 @@ def generate(dest, name, apply=False, root=ROOT):
                 "AGENTS.md": (root / "templates/workspace-agent.md").read_text(),
                 "profile.json": json.dumps(profile, indent=2) + "\n",
                 "records.json": json.dumps(records, indent=2) + "\n"}
+    if route == "repo":
+        profile.update(authoritative_store="git", selected=["workspace.core", "storage.files", "registry.repo"])
+        records["registry_format"] = "git-events-0.1"
+        contents = {
+            "START-HERE.md": (root / "templates/repo-start.md").read_text(),
+            "AGENTS.md": (root / "templates/repo-agent.md").read_text(),
+            "profile.json": json.dumps(profile, indent=2) + "\n",
+            "registry/base.json": json.dumps(records, indent=2) + "\n",
+            "registry/events/.gitkeep": "",
+            ".start-here/registry.py": (root / "tools/registry.py").read_text(),
+            ".start-here/workspace.py": (root / "tools/workspace.py").read_text(),
+            ".start-here/git-registry.md": (root / "docs/git-registry.md").read_text(),
+            ".start-here/records.md": (root / "docs/records.md").read_text(),
+            ".gitignore": "__pycache__/\n*.pyc\n*.sqlite\n*.sqlite-*\n*.db\n*.db-*\n.env\n.env.*\nstaged/\n",
+        }
+    elif route != "files":
+        raise ValueError("Unknown workspace route")
     result = {"destination": str(dest), "files": list(contents), "applied": False, "verified": False}
     if apply:
         dest.mkdir(mode=0o700, exist_ok=False)
         for file, content in contents.items():
+            (dest / file).parent.mkdir(parents=True, exist_ok=True)
             with (dest / file).open("x", encoding="utf-8", newline="\n") as out:
                 out.write(content)
         result["applied"] = True
         result["verified"] = all((dest / k).read_text(encoding="utf-8") == v for k, v in contents.items())
         if not result["verified"]:
             raise ValueError("Readback mismatch; preserve partial state")
-        verify_records(read_json(dest / "records.json"))
+        verify_records(read_json(dest / ("registry/base.json" if route == "repo" else "records.json")))
     return result
 
 def check(root=ROOT):
@@ -173,7 +191,7 @@ def main():
     subs.add_parser("check")
     p = subs.add_parser("catalog"); p.add_argument("--write", action="store_true")
     p = subs.add_parser("plan"); p.add_argument("target"); p.add_argument("--action", choices=sorted(ACTIONS), default="session_start"); p.add_argument("--profile", type=Path)
-    p = subs.add_parser("generate"); p.add_argument("--destination", type=Path, required=True); p.add_argument("--name", required=True); p.add_argument("--apply", action="store_true")
+    p = subs.add_parser("generate"); p.add_argument("--destination", type=Path, required=True); p.add_argument("--name", required=True); p.add_argument("--apply", action="store_true"); p.add_argument("--route", choices=["files", "repo"], default="files")
     p = subs.add_parser("verify"); p.add_argument("records", type=Path)
     args = parser.parse_args()
     try:
@@ -188,7 +206,7 @@ def main():
         if args.command == "check": result = check()
         elif args.command == "plan": result = plan(args.target, args.action, read_json(args.profile) if args.profile else None)
         elif args.command == "verify": result = verify_records(read_json(args.records))
-        else: result = generate(args.destination, args.name, args.apply)
+        else: result = generate(args.destination, args.name, args.apply, route=args.route)
         print(json.dumps(result, indent=2))
         return 0
     except (ValueError, OSError, KeyError, TypeError) as exc:

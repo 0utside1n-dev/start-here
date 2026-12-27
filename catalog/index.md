@@ -17,3 +17,9 @@ Generated from capabilities.json; change the source, not this view.
 | [Google route outline](../recipes/sheets.md) | connector | connect | 0.1 |
 | [Optional package discovery and vetting](../playbooks/tool-discovery.md) | plugin | plugin_select | 0.1 |
 | [Worker candidate contract](../recipes/worker.md) | runtime | deploy, connect, claim | 0.1 |
+| [Composio discovery, qualification and fallback](../recipes/composio.md) | connector | connect, tool_select, capability_change, revoke, recover | 0.1 |
+| [Native GitHub route](../recipes/github.md) | connector | connect, tool_select, revoke | 0.1 |
+| [Drive route](../recipes/sheets.md) | connector | connect, tool_select, revoke | 0.1 |
+| [Sheets route](../recipes/sheets.md) | connector | connect, tool_select, revoke | 0.1 |
+| [Git event registry and staged operations](../recipes/repo-registry.md) | workflow | session_start, claim, handoff, save, finish, migrate, recover, collaborate, install | 0.1 |
+| [Git registry operation contract and SQLite view](../docs/git-registry.md) | tool | generate, diagnose, claim, save, recover | 0.1 |
