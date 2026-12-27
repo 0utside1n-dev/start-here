@@ -16,7 +16,7 @@ Generated from capabilities.json; change the source, not this view.
 | [Local planner and generator](../tools/README.md) | tool | generate, diagnose | 0.1 |
 | [Google route outline](../recipes/sheets.md) | connector | connect | 0.1 |
 | [Optional package discovery and vetting](../playbooks/tool-discovery.md) | plugin | plugin_select | 0.1 |
-| [Worker candidate contract](../recipes/worker.md) | runtime | deploy, connect, claim | 0.1 |
+| [Worker interface and source candidate](../recipes/worker.md) | runtime | deploy, connect, claim | 0.1 |
 | [Composio discovery, qualification and fallback](../recipes/composio.md) | connector | connect, tool_select, capability_change, revoke, recover | 0.1 |
 | [Native GitHub route](../recipes/github.md) | connector | connect, tool_select, revoke | 0.1 |
 | [Drive route](../recipes/sheets.md) | connector | connect, tool_select, revoke | 0.1 |
@@ -24,3 +24,6 @@ Generated from capabilities.json; change the source, not this view.
 | [Git event registry and staged operations](../recipes/repo-registry.md) | workflow | session_start, claim, handoff, save, finish, migrate, recover, collaborate, install | 0.1 |
 | [Git registry operation contract and SQLite view](../docs/git-registry.md) | tool | generate, diagnose, claim, save, recover | 0.1 |
 | [Sheets registry install, export and restore](../docs/sheets-registry.md) | workflow | session_start, install, claim, handoff, save, finish, migrate, recover, generate, diagnose | 0.1 |
+| [Provider adapters and manual continuation](../recipes/providers.md) | workflow | session_start, capability_change, tool_select, install, handoff | 0.1 |
+| [Trusted Git-data publication through connector](../docs/github-connected-registry.md) | workflow | install, claim, save, recover, diagnose | 0.1 |
+| [Local Worker and D1 source candidate](../worker/README.md) | runtime | install, deploy, claim, save, recover, diagnose, migrate | 0.1 |

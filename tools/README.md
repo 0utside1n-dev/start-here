@@ -28,3 +28,9 @@ Generated folders are new private workspaces, not the public kit. Use the same P
 ## Optional Sheets registry
 
 Use the [Sheets installer contract](../docs/sheets-registry.md) for the offline request planner, typed-grid and formula readback, portable export/restore, and manual fallback. No credentials or network access are needed by the local planner.
+
+For a trusted Git-data connector, the read-only `connector-plan` and `connector-verify` subcommands emit/verify an exact one-event publication plan against a pinned local materialization. See [connected procedure](../docs/github-connected-registry.md). No credential or endpoint is stored.
+
+## Worker source candidate
+
+Run `node --test worker/test.mjs` and the Python unit suite to qualify the local reducer, SQLite SQL, and HTTP policy. See [Worker candidate](../worker/README.md). Remote installation and permission tests are separate.

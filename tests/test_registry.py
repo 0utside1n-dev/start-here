@@ -63,6 +63,31 @@ class RegistryTests(RegistryFixture):
         with self.assertRaisesRegex(ValueError, "reused"):
             self.put(changed)
 
+    def test_reject_residual_blocker(self):
+        self.put(create("T-A"))
+        state = self.state()
+        state["tasks"][0]["blocker"] = "cannot proceed"
+        with self.assertRaisesRegex(ValueError,"blocker"):
+            r.verify_state(state)
+
+    def test_connector_plan_and_readback(self):
+        op1,op2=create("T-A"),create("T-B")
+        first=r.connector_plan(self.workspace,op1,"a"*40,"b"*40)
+        self.assertEqual(first["status"],"planned")
+        self.assertEqual(first["tree_entries"][0]["path"],"registry/events/00000001-create-T-A.json")
+        self.assertEqual(r.connector_verify(self.workspace,first)["status"],"not_present")
+        self.put(op2)
+        retry=r.connector_plan(self.workspace,op1,"c"*40,"d"*40)
+        self.assertNotEqual(first["event"],retry["event"])
+        self.put(op1)
+        self.assertEqual(r.connector_verify(self.workspace,first)["status"],"verified")
+        self.assertEqual(r.connector_plan(self.workspace,op1,"e"*40,"f"*40)["tree_entries"],[])
+        # Exact old-event bytes cannot silently change, even if replay still validates.
+        first_event=self.workspace/"registry/events/00000001-create-T-B.json"
+        first_event.write_text(json.dumps(r.read(first_event)))
+        with self.assertRaisesRegex(ValueError,"history changed"):
+            r.connector_verify(self.workspace,retry)
+
     def test_claim_progress_dependencies_and_export(self):
         self.put(create("T-A"))
         self.put(create("T-B", ["T-A"]))

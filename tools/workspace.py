@@ -147,8 +147,13 @@ def generate(dest, name, apply=False, root=ROOT, route="files"):
             "registry/events/.gitkeep": "",
             ".start-here/registry.py": (root / "tools/registry.py").read_text(),
             ".start-here/workspace.py": (root / "tools/workspace.py").read_text(),
-            ".start-here/git-registry.md": (root / "docs/git-registry.md").read_text(),
-            ".start-here/records.md": (root / "docs/records.md").read_text(),
+            ".start-here/git-registry.md": (root / "docs/git-registry.md").read_text().replace("python3 tools/registry.py", "python3 .start-here/registry.py"),
+            ".start-here/records.md": (root / "docs/records.md").read_text().replace(
+                "(sheets-registry.md)", "(https://github.com/0utside1n-dev/start-here/blob/main/docs/sheets-registry.md)"),
+            ".start-here/github-connected-registry.md": (root / "docs/github-connected-registry.md").read_text()
+                .replace("python3 tools/registry.py", "python3 .start-here/registry.py")
+                .replace("(../tools/README.md)", "(https://github.com/0utside1n-dev/start-here/blob/main/tools/README.md)")
+                .replace("(../recipes/composio.md)", "(https://github.com/0utside1n-dev/start-here/blob/main/recipes/composio.md)"),
             ".gitignore": "__pycache__/\n*.pyc\n*.sqlite\n*.sqlite-*\n*.db\n*.db-*\n.env\n.env.*\nstaged/\n",
         }
     elif route != "files":

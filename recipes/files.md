@@ -6,3 +6,5 @@
 - Native project/library: attach or save only if your host has that feature and the actual account allows it. Put a short pointer in the project instruction if supported. Never assume cross-provider access.
 - Verify: reopen the exact saved record, then a fresh session retrieves current state, decision and next action. If no direct write access, the person saves the update and confirms the revision.
 - Recovery: export a portable copy; if switching hosts, give the same current record and check readback. Keep the old master until the new one is verified.
+
+- Host-specific adapters: [Provider setup](providers.md); use the [first handoff exercise](../examples/first-handoff.md) without a connector.

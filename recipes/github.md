@@ -5,6 +5,6 @@
 - Plan: distinguish public kit and private workspace. Verify visibility, owner and existing history. Create a private repository only if the person chooses it; no bulk private exports to public repos.
 - Apply: add private START-HERE.md, AGENTS.md pointer, context and portable records, or adopt existing files without overwriting. Use scoped edits and safe branch workflow. Review work and checks before publication or merging as applicable.
 - For concurrent registry writes: use the [Git event publisher](repo-registry.md), not arbitrary file edits, binary database merges or blind PR merges. Confirm the current head, validate exact staged operation, advance without force and read back. Never assume a read-only connector can publish.
-- Verify: fresh session opens pinned files, makes one authorized benign change in test workspace, reads it back, demonstrates recoverable prior revision. No inference of write access from read access.
-- Recover: retain remote and offline exports; revert a scoped change instead of rewriting important shared history. Revoke connector if no longer needed.
-- Status: connector setup outline; Git event publisher tested locally, live host qualification pending.
+- Verify: follow the [connected registry procedure](../docs/github-connected-registry.md) for exact tree/commit/ref publication, stale-write refusal, readback, and recovery. No inference of write access from read access.
+- Recover: retain remote and offline exports; revert a scoped non-registry file change with a new commit; registry history uses semantic append corrections, never deletion or revert of event commits. Revoke connector if no longer needed.
+- Status: connected synthetic Git-data publication qualified via Composio and pinned native GitHub reads; separate account/host identity and ordinary UI remain unqualified.

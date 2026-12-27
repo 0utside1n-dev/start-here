@@ -89,6 +89,6 @@ When you can continue real work from a fresh session, the foundation is working.
 - Open `catalog/capabilities.json` for the capability map and the private profile template in `templates/profile.json`.
 - Choose any relevant route: files, repository registry, Sheets, Composio, native connectors or Worker; an advanced route does not require installing the simpler routes first.
 - Discover the host's actual tools and permissions; a documented connector is not necessarily available or authorized. Use the manual route if no connector is exposed.
-- Read the matching recipe and action-triggered playbooks only. An optional skill is another way to load a playbook, not a grant of permission. For Sheets, the selected recipe now leads to a native request planner and manual fallback; first qualify with fictional records.
+- Read the matching recipe and action-triggered playbooks only. For host-specific setup, use `recipes/providers.md`; for a first handoff trial, use `examples/first-handoff.md`. An optional skill is another way to load a playbook, not a grant of permission. For Sheets, the selected recipe now leads to a native request planner and manual fallback; first qualify with fictional records.
 - Update your private profile only after real verification. Keep one authoritative record and export before switching storage.
 - Check `STATUS.md` before relying on a new capability. A roadmap recipe does not mean the service is already working.

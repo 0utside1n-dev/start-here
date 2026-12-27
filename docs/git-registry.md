@@ -24,3 +24,7 @@ This is a storage envelope around [portable records](records.md), not a new comp
 Handoff object: id, time (ISO 8601), verified, evidence, open, next, authority. Each field is nonempty text. Use an explicit "none" where appropriate; the publisher checks structure, not truth of evidence or authorization. Actor, task and event are filled from the validated operation. Decision/context entries are appended and corrections reference the superseded ID; they never authorize actions on their own. Export includes claim and revision metadata; preserve it until a consciously verified migration resolves claims.
 
 SQLite tables: records (all JSON), tasks, dependencies, operations, metadata; ready view filters completed dependencies. Projection verifies integrity, tip and record payload readback. Never commit the SQLite file; rebuild into a new path. A normal chat can resume from the JSON export plus relevant evidence and scope. To import a previous store later, validate and reconcile all records; no automatic live import yet.
+
+## Connected publication
+
+See [the exact Git-data connector procedure](github-connected-registry.md). A non-force update is fast-forward-only, not an unrestricted compare-and-swap operation. Use one parent, verify actual branch and immutable history, refuse changed observed history; never revert or merge event chains.
