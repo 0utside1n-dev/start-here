@@ -72,8 +72,8 @@ A linked source can change; check the current version when it matters. A file is
 
 - One chat or shared master file: start here, no connectors.
 - Several chats: add a tiny project-instructions pointer and a context index; use versioned handoffs.
-- More simultaneous work: use a shared spreadsheet with stable task IDs, dependencies, status views and an append-only log. Verify edits; use a single writer or deliberate coordination until exclusive claims are technically enforced.
-- Code projects: add a private Git repository if useful, with a short README and AGENTS.md pointing to the same rules. Keep public templates separate from your private project.
+- Several independent sessions: add a private Git repository if useful, with versioned task operations, dependencies, handoffs and a rebuildable SQLite view. Confirm shared claims and saved changes on the current branch. Avoid merging binary database copies. Use a trusted publisher; plain Git is not a permission system.
+- Connected workspace: optionally add Google Sheets for human-readable records and Drive for files or backups. Use a single writer or deliberate coordination until exclusive claims are technically enforced. Composio is a recommended optional cross-app connector alongside native GitHub, Drive and Sheets. Connect only the needed accounts and verify the exact capabilities.
 - Many concurrent assistants: add a service with authenticated identities, transactional task claims, durable history and recoverable exports. Separate ordinary handoffs from true urgent requests; a message is not proof another agent acted.
 
 A new level is optional, not a promotion you must earn. Keep your records portable so you can stop using a service without losing your work.
@@ -87,7 +87,7 @@ When you can continue real work from a fresh session, the foundation is working.
 ## 6. If you have the full kit
 
 - Open `catalog/capabilities.json` for the capability map and the private profile template in `templates/profile.json`.
-- Choose any relevant route: files, Sheets, GitHub or Worker; an advanced route does not require installing the simpler routes first.
+- Choose any relevant route: files, repository registry, Sheets, Composio, native connectors or Worker; an advanced route does not require installing the simpler routes first.
 - Discover the host's actual tools and permissions; a documented connector is not necessarily available or authorized. Use the manual route if no connector is exposed.
 - Read the matching recipe and action-triggered playbooks only. An optional skill is another way to load a playbook, not a grant of permission.
 - Update your private profile only after real verification. Keep one authoritative record and export before switching storage.

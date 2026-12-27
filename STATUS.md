@@ -1,4 +1,4 @@
-# Status — initial preview
+# Status — repository registry preview
 
 | Route | Status | Evidence still needed |
 |---|---|---|
@@ -6,7 +6,9 @@
 | Shared local files | Local generator and format supplied | Fresh-session save/reopen; cross-provider test |
 | Native project/library | Manual outline only | Actual access, save/readback, second session |
 | Sheets / Drive | Outline and record mapping | Native spreadsheet generator, formula and real save/restore tests |
-| GitHub | Outline | Fresh private workspace read/write/revert test |
+| Git repository registry | Local helper and test suite: staged events, conflict validation, SQLite projection and local bare-remote publication | Live GitHub authenticated target, cross-provider actual sessions, migration and lost-owner recovery |
+| GitHub native connector | Outline | Fresh private workspace read/write/revert and conditional publication test |
+| Composio cross-provider connector | Discovery/authorization/qualification guide, optional | Actual host-specific connection, chosen app scopes, conditional publication or save/readback, cross-provider continuation |
 | Worker | Candidate integration contract | Qualified deployable release, authentication, exclusive claims, denial, restore, adoption |
 | Collaboration | Candidate outline | Actual distinct agent handoff/use, wake and no-wake tests |
 

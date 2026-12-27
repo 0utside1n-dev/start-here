@@ -12,3 +12,15 @@ Run from the kit root. No network, credentials, dependencies, or external accoun
 - Maintainers: `python3 tools/workspace.py catalog --write` then `python3 tools/workspace.py check` and `python3 -m unittest discover -s tests`.
 
 Manual route: copy `START-HERE.md` alone or create files from `templates/`. The helper is optional, not a provider installer. Catalog status denotes package development; profile observations denote the user's actual checks, not permission. External setup scripts will be added as routes are qualified.
+
+## Optional repository registry
+
+Generated folders are new private workspaces, not the public kit. Use the same Python helper with `generate --route repo --destination ./workspace-private --name "My workspace" --apply` only after selecting the destination. The generated private branch contains base records, events, and version-matched registry helper/contract in `.start-here/`, not a SQLite DB. In the generated workspace itself, use `python3 .start-here/registry.py inspect .` or the same helper with other registry commands. Initialize/host Git only if the person chooses it; confirm private destination and branch before any push.
+
+- Inspect: `python3 tools/registry.py inspect ./workspace-private`
+- Preview one staged operation: `python3 tools/registry.py append ./workspace-private examples/operation.json`
+- Single local writer only: same command with `--apply`; readback is checked. Do not append locally on concurrent remote clones and push blindly.
+- Remote via trusted Git publisher: `python3 tools/registry.py publish PRIVATE_REMOTE main STAGED_OPERATION_JSON --private-confirmed`. Replace placeholders with the authorized private remote and externally staged file. Requires Git with an already authorized credential route and configured commit identity. The flag confirms human-verified destination privacy; Git alone does not establish remote visibility. Never embed credentials in the URL. Publication is non-force, validates and retries only against the latest state, and verifies readback. Keep your staged operation until confirmed.
+- Export: `python3 tools/registry.py export ./workspace-private`; retain output in an approved private place.
+- Query: `python3 tools/registry.py sqlite ./workspace-private ./registry-view.sqlite`; creates a new disposable database and verifies its contents. Existing path refused; choose a fresh path for rebuild.
+- Manual: pass a staged operation and current export to the designated publisher. No connector is assumed. See [contract](../docs/git-registry.md) and [recipe](../recipes/repo-registry.md).

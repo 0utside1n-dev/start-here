@@ -1,0 +1,15 @@
+{
+  "op_id": "example-create-checklist",
+  "actor": "sample-session",
+  "time": "2026-01-01T12:00:00Z",
+  "kind": "create",
+  "task": "T-001",
+  "expected_revision": null,
+  "claim_id": null,
+  "data": {
+    "outcome": "Prepare the event checklist",
+    "done_when": "Checklist saved and reviewed",
+    "next": "Draft checklist",
+    "depends_on": []
+  }
+}
