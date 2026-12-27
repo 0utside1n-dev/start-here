@@ -10,7 +10,7 @@
     {"id":"connector.google.drive","title":"Google Drive connection","level_hint":3,"status":"candidate","requires":["workspace.core"],"optional":["connector.composio"],"recipe":"recipes/sheets.md"},
     {"id":"connector.google.sheets","title":"Google Sheets connection","level_hint":3,"status":"candidate","requires":["workspace.core"],"optional":["connector.composio"],"recipe":"recipes/sheets.md"},
     {"id":"connector.google","title":"Google workspace route (legacy umbrella; manual or scoped connection)","level_hint":3,"status":"candidate","requires":[],"optional":["connector.google.drive","connector.google.sheets","connector.composio"],"recipe":"recipes/sheets.md"},
-    {"id":"registry.sheets","title":"Private Sheets registry","level_hint":3,"status":"candidate","requires":["workspace.core"],"optional":["connector.google","connector.google.sheets","connector.composio","storage.files","backup.external"],"recipe":"recipes/sheets.md"},
+    {"id":"registry.sheets","title":"Private Sheets registry","level_hint":3,"status":"connector-tested","requires":["workspace.core"],"optional":["connector.google","connector.google.sheets","connector.composio","storage.files","backup.external"],"recipe":"recipes/sheets.md"},
     {"id":"repo.github","title":"Private GitHub workspace","level_hint":2,"status":"candidate","requires":["workspace.core"],"optional":["storage.files","connector.github","connector.composio","registry.repo"],"recipe":"recipes/github.md"},
     {"id":"cloudflare.deploy","title":"Authorized Cloudflare deployment and storage binding","level_hint":4,"status":"candidate","requires":[],"optional":[],"recipe":"recipes/worker.md"},
     {"id":"registry.gateway","title":"Compatible authenticated service front door","level_hint":4,"status":"candidate","requires":[],"optional":[],"recipe":"recipes/worker.md"},
@@ -39,6 +39,7 @@
     {"id":"connector.drive-route","kind":"connector","title":"Drive route","path":"recipes/sheets.md","requires":["connector.google.drive"],"triggers":["connect","tool_select","revoke"],"version":"0.1"},
     {"id":"connector.sheets-route","kind":"connector","title":"Sheets route","path":"recipes/sheets.md","requires":["connector.google.sheets"],"triggers":["connect","tool_select","revoke"],"version":"0.1"},
     {"id":"workflow.repo-registry","kind":"workflow","title":"Git event registry and staged operations","path":"recipes/repo-registry.md","requires":["registry.repo"],"triggers":["session_start","claim","handoff","save","finish","migrate","recover","collaborate","install"],"version":"0.1"},
-    {"id":"tool.git-registry","kind":"tool","title":"Git registry operation contract and SQLite view","path":"docs/git-registry.md","requires":["registry.repo"],"triggers":["generate","diagnose","claim","save","recover"],"version":"0.1"}
+    {"id":"tool.git-registry","kind":"tool","title":"Git registry operation contract and SQLite view","path":"docs/git-registry.md","requires":["registry.repo"],"triggers":["generate","diagnose","claim","save","recover"],"version":"0.1"},
+    {"id":"workflow.sheets-registry","kind":"workflow","title":"Sheets registry install, export and restore","path":"docs/sheets-registry.md","requires":["registry.sheets"],"triggers":["session_start","install","claim","handoff","save","finish","migrate","recover","generate","diagnose"],"version":"0.1"}
   ]
 }
