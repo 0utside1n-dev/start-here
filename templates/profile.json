@@ -1,0 +1,9 @@
+{
+  "schema_version": "0.1",
+  "workspace": "My workspace",
+  "authoritative_store": "manual",
+  "selected": ["workspace.core"],
+  "observations": {},
+  "destinations": {},
+  "notes": "Private profile. State is observed capability, not action permission. Keep credentials elsewhere."
+}

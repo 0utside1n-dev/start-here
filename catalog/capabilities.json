@@ -1,0 +1,33 @@
+{
+  "schema_version": "0.1",
+  "capabilities": [
+    {"id":"workspace.core","title":"Portable record and handoff","level_hint":0,"status":"documented","requires":[],"optional":[],"recipe":"START-HERE.md"},
+    {"id":"storage.files","title":"Private file workspace","level_hint":1,"status":"local-helper","requires":["workspace.core"],"optional":["host.project"],"recipe":"recipes/files.md"},
+    {"id":"host.project","title":"Native project or shared library","level_hint":1,"status":"candidate","requires":["workspace.core"],"optional":["storage.files"],"recipe":"recipes/files.md"},
+    {"id":"connector.google","title":"Authorized Google workspace connection or manual route","level_hint":2,"status":"candidate","requires":[],"optional":[],"recipe":"recipes/sheets.md"},
+    {"id":"registry.sheets","title":"Private Sheets registry","level_hint":2,"status":"candidate","requires":["workspace.core","connector.google"],"optional":["storage.files","backup.external"],"recipe":"recipes/sheets.md"},
+    {"id":"repo.github","title":"Private GitHub workspace","level_hint":3,"status":"candidate","requires":["workspace.core"],"optional":["storage.files"],"recipe":"recipes/github.md"},
+    {"id":"cloudflare.deploy","title":"Authorized Cloudflare deployment and storage binding","level_hint":4,"status":"candidate","requires":[],"optional":[],"recipe":"recipes/worker.md"},
+    {"id":"registry.gateway","title":"Compatible authenticated service front door","level_hint":4,"status":"candidate","requires":[],"optional":[],"recipe":"recipes/worker.md"},
+    {"id":"registry.worker.install","title":"New Worker registry installation","level_hint":4,"status":"candidate","requires":["workspace.core","cloudflare.deploy","registry.gateway","backup.external"],"optional":["registry.sheets","repo.github"],"recipe":"recipes/worker.md"},
+    {"id":"registry.worker.adopt","title":"Adopt a compatible existing Worker registry","level_hint":4,"status":"candidate","requires":["workspace.core","registry.gateway","backup.external"],"optional":["registry.sheets","repo.github"],"recipe":"recipes/worker.md"},
+    {"id":"backup.external","title":"Independent recoverable backup and export","level_hint":4,"status":"candidate","requires":["workspace.core"],"optional":["repo.github","storage.files"],"recipe":"playbooks/recovery.md"},
+    {"id":"collaboration.manual","title":"Distinct coordinated task owners","level_hint":5,"status":"documented","requires":["workspace.core"],"optional":["storage.files","registry.sheets","registry.worker.adopt","registry.worker.install"],"recipe":"recipes/collaboration.md"},
+    {"id":"collaboration.inbox","title":"Optional authenticated messaging and wake service","level_hint":5,"status":"candidate","requires":["collaboration.manual"],"optional":["registry.worker.adopt","registry.worker.install"],"recipe":"recipes/collaboration.md"}
+  ],
+  "modules": [
+    {"id":"context.navigation","kind":"context","title":"Context discovery","path":"playbooks/context.md","requires":["workspace.core"],"triggers":["session_start","capability_change","tool_select"],"version":"0.1"},
+    {"id":"playbook.handoff","kind":"playbook","title":"Handoff","path":"playbooks/handoff.md","requires":["workspace.core"],"triggers":["session_start","checkpoint","finish","handoff"],"version":"0.1"},
+    {"id":"playbook.decisions","kind":"playbook","title":"Decisions and authorization","path":"playbooks/decisions.md","requires":["workspace.core"],"triggers":["decision","connect","install","publish","spend","deploy","migrate"],"version":"0.1"},
+    {"id":"playbook.save","kind":"playbook","title":"Save and verify","path":"playbooks/save-verify.md","requires":["workspace.core"],"triggers":["save","install","deploy","migrate","finish","claim"],"version":"0.1"},
+    {"id":"workflow.tool-select","kind":"workflow","title":"Select a tool or integration","path":"playbooks/tool-discovery.md","requires":["workspace.core"],"triggers":["tool_select","connect","install","deploy"],"version":"0.1"},
+    {"id":"playbook.research","kind":"playbook","title":"Research and review","path":"playbooks/research-review.md","requires":["workspace.core"],"triggers":["research","review","publish"],"version":"0.1"},
+    {"id":"playbook.recovery","kind":"playbook","title":"Recovery","path":"playbooks/recovery.md","requires":["workspace.core"],"triggers":["install","deploy","migrate","revoke","recover"],"version":"0.1"},
+    {"id":"playbook.claims","kind":"playbook","title":"Claims and collaboration","path":"playbooks/claims.md","requires":["workspace.core"],"triggers":["claim","handoff","collaborate"],"version":"0.1"},
+    {"id":"skill.handoff","kind":"skill","title":"Optional handoff skill wrapper","path":"skills/handoff/SKILL.md","requires":["workspace.core"],"triggers":["skill_handoff"],"version":"0.1"},
+    {"id":"tool.local-helper","kind":"tool","title":"Local planner and generator","path":"tools/README.md","requires":["workspace.core"],"triggers":["generate","diagnose"],"version":"0.1"},
+    {"id":"connector.google-route","kind":"connector","title":"Google route outline","path":"recipes/sheets.md","requires":["connector.google"],"triggers":["connect"],"version":"0.1"},
+    {"id":"plugin.discovery","kind":"plugin","title":"Optional package discovery and vetting","path":"playbooks/tool-discovery.md","requires":["workspace.core"],"triggers":["plugin_select"],"version":"0.1"},
+    {"id":"runtime.worker","kind":"runtime","title":"Worker candidate contract","path":"recipes/worker.md","requires":["registry.gateway"],"triggers":["deploy","connect","claim"],"version":"0.1"}
+  ]
+}

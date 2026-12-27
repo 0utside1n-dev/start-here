@@ -1,0 +1,17 @@
+{
+  "schema_version": "0.1",
+  "workspace": "Community event (synthetic)",
+  "tasks": [
+    {"id":"T-001","outcome":"Prepare venue checklist","done_when":"Checklist reviewed and saved","status":"in_progress","owner":"session-one","depends_on":[],"receipt":"","blocker":"","next":"Confirm opening hours from the agreed source"},
+    {"id":"T-002","outcome":"Draft invitation","done_when":"Draft uses confirmed date", "status":"not_started","owner":"","depends_on":["T-001"],"receipt":"","blocker":"","next":"Open after prerequisite is complete"}
+  ],
+  "handoffs": [
+    {"id":"H-001","task":"T-001","time":"2026-01-01T12:00:00Z","actor":"session-one","event":"progress","verified":"Initial checklist drafted in the private sample record","evidence":"Checklist sample: drafted, not approved","open":"Opening hours unconfirmed","next":"Confirm opening hours from the agreed source","authority":"Drafting only; do not send invitations"}
+  ],
+  "decisions": [
+    {"id":"D-001","time":"2026-01-01T12:00:00Z","owner_words":"Keep invitations as drafts until the date is confirmed.","scope":"T-002","status":"adopted"}
+  ],
+  "context": [
+    {"id":"C-001","path":"START-HERE.md","purpose":"Working rules and entry","read_when":"session_start","version":"0.1"}
+  ]
+}
