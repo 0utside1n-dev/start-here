@@ -19,7 +19,7 @@ If your assistant can read a repository, point it at [AGENTS.md](AGENTS.md). You
 | 2. Repository-native registry | Git-backed tasks, claims, history, SQLite view | [Registry](recipes/repo-registry.md) · [GitHub](recipes/github.md) |
 | 3. Connected workspace | Optional Sheets registry, Drive files, app workflows | [Sheets and Drive](recipes/sheets.md) · [Installer](docs/sheets-registry.md) · [Composio](recipes/composio.md) |
 | 4. Worker | Authenticated, transactional shared registry | [Worker](recipes/worker.md) · [Local source candidate](worker/README.md) |
-| 5. Collaboration | Distinct agents, delivery and coordination | [Collaboration](recipes/collaboration.md) |
+| 5. Collaboration | Distinct agents, delivery and coordination | [Collaboration](recipes/collaboration.md) · [Local inbox](docs/local-inbox.md) |
 
 The numbers are examples, not gates. The repository route does not require Google or Composio. For connected workflows, the recommended choices are [Composio](recipes/composio.md) and the native GitHub, Drive and Sheets connections; qualify the exact actions and connect only what you need. A Worker can be adopted without Sheets or GitHub. Pick one authoritative storage route and add optional capabilities. Read [current status](STATUS.md) first: early preview, not all routes implemented or independently tested.
 
