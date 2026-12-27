@@ -2,6 +2,9 @@ import copy
 import importlib.util
 from pathlib import Path
 import tempfile
+import re
+import subprocess
+import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,9 +20,23 @@ class WorkspaceTests(unittest.TestCase):
             p = w.plan(target, "deploy")
             self.assertNotIn("repo.github", p["required_order"])
             self.assertNotIn("registry.sheets", p["required_order"])
-            self.assertEqual(p["package_status"], "candidate")
+            self.assertEqual(p["package_status"], "local-candidate" if target.endswith(".install") else "candidate")
             self.assertIn("playbooks/decisions.md", p["read_for_action"])
         self.assertNotIn("cloudflare.deploy", w.plan("registry.worker.adopt","claim")["required_order"])
+
+    def test_generated_repo_docs_and_helper(self):
+        with tempfile.TemporaryDirectory() as folder:
+            dest = Path(folder) / "workspace"
+            self.assertTrue(w.generate(dest, "Sample", True, route="repo")["verified"])
+            for file in dest.rglob("*.md"):
+                for link in re.findall(r"\]\(([^)\s]+)\)", file.read_text()):
+                    if "://" not in link and not link.startswith("#"):
+                        self.assertTrue((file.parent / link.split("#", 1)[0]).exists(), str(file)+": "+link)
+            result = subprocess.run([sys.executable, ".start-here/registry.py", "inspect", "."],
+                                    cwd=dest, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("connector-plan", (dest/".start-here/github-connected-registry.md").read_text())
+            self.assertIn("python3 .start-here/registry.py", (dest/".start-here/github-connected-registry.md").read_text())
 
     def test_action_specific(self):
         p = w.plan("workspace.core", "handoff")

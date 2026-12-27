@@ -75,6 +75,7 @@ def verify_state(state):
     for task in state["tasks"]:
         require(identifier(task["id"]), "Invalid task ID")
         require(type(task["revision"]) is int and task["revision"] >= 0, "Invalid task revision")
+        require(bool(task.get("blocker")) == (task["status"] == "blocked"), "Invalid task blocker state")
         active = task["status"] == "in_progress"
         require((string(task["owner"]) and identifier(task["claim_id"])) if active
                 else task["owner"] == "" and task["claim_id"] == "", "Invalid task claim")
@@ -129,7 +130,7 @@ def apply_operation(state, op):
         require(type(expected) is int and expected == task["revision"], "Stale task revision")
         if kind == "claim":
             fields(())
-            require(task["status"] == "not_started" and not task["owner"] and claim is None,
+            require(task["status"] == "not_started" and not task["owner"] and not task.get("blocker") and claim is None,
                     "Task is not available")
             require(all(tasks[d]["status"] == "done" for d in task["depends_on"]), "Dependency not complete")
             task.update(status="in_progress", owner=op["actor"], claim_id=op["op_id"])
@@ -224,6 +225,47 @@ def append_local(root, op, apply=False):
             "state": state}
 
 
+def history_snapshot(root):
+    """Fingerprint the exact observed base and every event, including representation."""
+    replay(root)
+    base, events = registry_paths(root)
+    return {"base": hashlib.sha256(base.read_bytes()).hexdigest(),
+            "events": {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                       for p in sorted(events.iterdir()) if p.name != ".gitkeep"}}
+
+
+def verify_extension(previous, current):
+    require(previous["base"] == current["base"], "Registry base changed; stop and reconcile")
+    require(all(current["events"].get(name) == value for name, value in previous["events"].items()),
+            "Published registry history changed; stop and reconcile")
+
+
+def connector_plan(root, op, base_commit, base_tree):
+    """Offline payload for a trusted Git-data connector. Caller proves remote identity/tree."""
+    require(all(isinstance(sha,str) and re.fullmatch(r"[0-9a-f]{40}",sha) for sha in (base_commit,base_tree)),
+            "Exact Git commit and tree SHAs required")
+    event, name, _ = prepare(root, op)
+    prior = history_snapshot(root)
+    changes = [] if event is None else [{"path": "registry/events/"+name,
+        "mode": "100644", "type": "blob", "content": encoded(event).decode("utf-8")}]
+    return {"status": "already_present" if event is None else "planned",
+            "base_commit": base_commit, "base_tree": base_tree, "history": prior,
+            "operation": op, "event": name, "tree_entries": changes}
+
+
+def connector_verify(root, plan):
+    """Verify exact operation and observed prefix after a complete fresh remote materialization."""
+    state, seen, tip = replay(root)
+    verify_extension(plan["history"], history_snapshot(root))
+    op = plan["operation"]
+    if op["op_id"] not in seen:
+        return {"status":"not_present", "tip":tip, "operations":len(seen)}
+    saved, name = seen[op["op_id"]]
+    require(encoded(saved)==encoded(op), "Operation conflict at destination")
+    return {"status":"verified", "event":name, "tip":tip, "operations":len(seen),
+            "ready":verify_records(state)["ready"]}
+
+
 def project_sqlite(root, destination):
     state, seen, tip = replay(root)
     dest = Path(destination)
@@ -290,8 +332,22 @@ def publish(remote, branch, op, private_confirmed=False, attempts=3):
             git(destination, "checkout", "--detach", "FETCH_HEAD")
             return git(destination, "rev-parse", "HEAD").stdout.strip()
 
+        last_head = None
+        last_history = None
+
+        def checked_fetch():
+            nonlocal last_head, last_history
+            head = fetch()
+            history = history_snapshot(destination)
+            if last_head is not None:
+                require(git(destination, "merge-base", "--is-ancestor", last_head, head, check=False).returncode == 0,
+                        "Remote branch history moved backward or diverged; stop and reconcile")
+                verify_extension(last_history, history)
+            last_head, last_history = head, history
+            return head
+
         for _ in range(attempts):
-            base = fetch()
+            base = checked_fetch()
             event, name, _ = prepare(destination, op)
             if event is None:
                 return {"status": "verified", "already_present": True, "commit": base, "event": name}
@@ -300,7 +356,7 @@ def publish(remote, branch, op, private_confirmed=False, attempts=3):
             git(destination, "commit", "-m", "Append registry operation")
             attempt = git(destination, "push", "origin", f"HEAD:refs/heads/{branch}", check=False)
             # Readback even after an uncertain push: never assume failure or blindly retry.
-            current = fetch()
+            current = checked_fetch()
             _, seen, _ = replay(destination)
             if op["op_id"] in seen:
                 saved_op, saved_name = seen[op["op_id"]]
@@ -315,12 +371,16 @@ def publish(remote, branch, op, private_confirmed=False, attempts=3):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     subs = p.add_subparsers(dest="cmd", required=True)
-    for cmd in ("inspect", "export", "append", "sqlite"):
+    for cmd in ("inspect", "export", "append", "sqlite", "connector-plan", "connector-verify"):
         q = subs.add_parser(cmd); q.add_argument("workspace", type=Path)
         if cmd == "append":
             q.add_argument("operation", type=Path); q.add_argument("--apply", action="store_true")
         if cmd == "sqlite":
             q.add_argument("destination", type=Path)
+        if cmd == "connector-plan":
+            q.add_argument("operation", type=Path); q.add_argument("--base-commit",required=True); q.add_argument("--base-tree",required=True)
+        if cmd == "connector-verify":
+            q.add_argument("plan",type=Path)
     q = subs.add_parser("publish"); q.add_argument("remote"); q.add_argument("branch"); q.add_argument("operation", type=Path)
     q.add_argument("--private-confirmed", action="store_true")
     args = p.parse_args()
@@ -331,6 +391,10 @@ def main():
             result = append_local(args.workspace, read(args.operation), args.apply)
         elif args.cmd == "sqlite":
             result = project_sqlite(args.workspace, args.destination)
+        elif args.cmd == "connector-plan":
+            result = connector_plan(args.workspace,read(args.operation),args.base_commit,args.base_tree)
+        elif args.cmd == "connector-verify":
+            result = connector_verify(args.workspace,read(args.plan))
         else:
             state, seen, tip = replay(args.workspace)
             result = state if args.cmd == "export" else {**verify_records(state), "operations": len(seen), "tip": tip}
