@@ -1,7 +1,27 @@
-# Shared work and claims
+# Claims and collaboration
 
-- Trigger: multiple sessions working on tasks or shared files.
-- Identify task owner, dependencies and scope. Do not claim someone else's work or wait on unrelated tasks.
-- With manual/files/Sheets records, use a single writer or explicit serialized allocation; no technical exclusivity guarantee. Resolve collisions before overlapping writes.
-- With the [Git registry](../recipes/repo-registry.md), use a validated non-force canonical publication and verified claim ID/revision; trusted writers only. Do not merge independent SQLite snapshots.
-- With a qualified service, check authenticated actor, atomic transition, idempotency, refusal and readback before relying on it. Handoff is not a claim or a grant.
+- Trigger: task admission/resume, overlapping writers, split, release, stale claim.
+- Inputs: authoritative state, exact holder, dependency receipts, blocker, revision, route.
+- Output: verified claim or refusal; independent work remains eligible.
+
+## Eligibility
+
+- Ready = not_started + all true dependencies Done + no blocker + no active conflicting claim.
+- In progress → same verified holder only; otherwise no claim.
+- Blocked → specific cause, actor/return trigger; clear only when evidenced.
+- Done → not editable as open work; correction/new follow-up under authority.
+
+## Claim route
+
+| Route | Mechanism | Limitation |
+|---|---|---|
+| Manual/files | Designated writer, current revision, explicit handoff | No enforced exclusion |
+| Sheets | Designated writer and readback | Protections/formulas are not transactions |
+| Git | One-parent conditional publication + replay + verified claim revision | Trusted writers; no force/history rewrite |
+| Worker | Authenticated role/actor + task scope + guarded atomic admission | Qualify actual runtime first |
+
+- Before write → reread exact current claim/revision.
+- After write → verify saved actor and claim ID.
+- Conflict → loser does not act; read new state; retry only unchanged independent operation if eligible.
+- Uncertain/stale claim → current registry, latest handoff and owner policy; never steal or silently expire.
+- Release/checkpoint → append reason and next action; preserve results and evidence.

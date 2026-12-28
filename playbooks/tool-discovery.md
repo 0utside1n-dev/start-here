@@ -1,8 +1,23 @@
-# Tool, skill, plugin and connector discovery
+# Tool / connector / plugin discovery
 
-- Trigger: selecting or installing a tool or linking an account/service.
-- Start with the task and capability, not a favorite vendor. Inspect host-exposed tools and installed skills; compare documented alternatives.
-- Consider [Composio](../recipes/composio.md) as a main optional cross-app route alongside native GitHub, Drive and Sheets. Prefer an already verified sufficient route; keep manual/local alternatives.
-- Check version, source/license, scopes, cost, account/target, data sharing, least privilege, undo and actual supported action. A catalog is not installation proof.
-- Connect/enable only the selected route within explicit permission. Use native authentication, never ask for secrets in a chat. Probe harmless read and intended authorized write/readback when needed.
-- Keep the receipt in the private profile. Revocation or version changes invalidate affected verification. Don't request more access if a manual route meets the goal.
+- Trigger: new action, capability gap, changed host, failed route.
+- Inputs: desired outcome, exact operation, private profile, capability map, actual tool inventory.
+- Output: qualified action route or safe fallback.
+
+## Route selection
+
+1. Reuse working procedure first; context lookup before new tool or script.
+2. Define operation independently of provider: read / write / execute / publish / connect / wake.
+3. Discover actual exposed tools and supported methods; inspect input schema and output evidence.
+4. Compare native service, optional connector hub (including Composio), local helper, manual fallback.
+5. Select smallest sufficient action, not entire account access; verify destination and authority.
+6. Distinguish package documented, exposed, eligible, connected, configured, verified, authorized.
+7. Verify version, actual scope, costs/limits, data sensitivity, runtime and expected readback.
+8. Missing or revoked route → preserve work; no speculative calls, unrequested install or paid fallback.
+
+## Durable profile
+
+- Store observed capability, exact account/target reference, source/version, date, evidence, limitations.
+- Permission is separate from observation; no tokens in profile.
+- Recheck after version/target/access change or stale evidence.
+- New reusable tool → module lifecycle; skill wrapper follows same underlying rules.

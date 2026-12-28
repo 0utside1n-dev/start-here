@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline capability planner, catalog renderer, record validator and fresh-folder generator."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -9,7 +10,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 STATES = {"documented", "exposed", "eligible", "connected", "configured", "verified", "unavailable", "unknown", "revoked"}
 STATUSES = {"not_started", "in_progress", "blocked", "done"}
-ACTIONS = {"session_start", "capability_change", "tool_select", "checkpoint", "finish", "handoff", "decision", "connect", "install", "publish", "spend", "deploy", "migrate", "save", "claim", "research", "review", "revoke", "recover", "collaborate", "skill_handoff", "generate", "diagnose", "plugin_select"}
+ACTIONS = {"session_start", "capability_change", "tool_select", "checkpoint", "finish", "handoff", "decision", "connect", "install", "publish", "spend", "deploy", "migrate", "save", "claim", "research", "review", "revoke", "recover", "collaborate", "skill_handoff", "generate", "diagnose", "plugin_select", "task_design", "module_change", "model_select", "delegate"}
 
 def read_json(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
@@ -68,22 +69,45 @@ def validate_profile(profile, caps):
             raise ValueError(f"Verified without receipt: {cid}")
     return profile
 
+def observation_matches(cid, observation, cap, profile, action):
+    """Match recorded test scope; never infer present access or authorization."""
+    if not observation or observation.get("state") != "verified":
+        return False, (observation or {}).get("state", "missing")
+    target = profile.get("destinations", {}).get(cid)
+    if cid == "workspace.core" and target is None:
+        target = profile.get("workspace")
+    if not isinstance(target, str) or not target or observation.get("target") != target:
+        return False, "target missing or changed"
+    if observation.get("capability_version") != cap.get("version", "0.1"):
+        return False, "capability version missing or changed"
+    actions = observation.get("actions")
+    if not isinstance(actions, list) or action not in actions:
+        return False, "action not tested"
+    return True, "recorded receipt matches declared target, version and action; recheck current access"
+
 def plan(target, action, profile=None, root=ROOT):
     caps, mods = catalog(root)
     profile = validate_profile(profile or read_json(root / "templates/profile.json"), caps)
     required = dependencies(target, caps)
-    chosen = set(required) | set(profile["selected"])
     observations = profile.get("observations", {})
-    # Never treat a selected route or installed component as authority to act.
-    verified = {cid for cid, o in observations.items() if o["state"] == "verified" and o.get("receipt")}
-    # Plan includes appropriate guards even before prerequisites have been installed.
-    eligible_modules = [m["path"] for m in mods.values() if action in m["triggers"] and set(m["requires"]) <= chosen]
+    chosen = set(required) | set(profile["selected"])
+    # Revoked/unavailable optional routes only load on route diagnosis or explicit selection.
+    diagnostic = action in {"diagnose", "recover", "revoke", "connect", "capability_change"}
+    if not diagnostic:
+        chosen -= {c for c in chosen - set(required)
+                   if observations.get(c, {}).get("state") in {"revoked", "unavailable"}}
+    matches = {c: observation_matches(c, observations.get(c), caps[c], profile, action)
+               for c in sorted(set(required) | set(profile["selected"]))}
+    eligible_modules = [m["path"] for m in mods.values()
+                        if action in m["triggers"] and set(m["requires"]) <= chosen]
     return {"target": target, "package_status": caps[target]["status"], "recipe": caps[target]["recipe"],
             "required_order": required, "optional": caps[target]["optional"],
-            "verified_with_recorded_receipt": [c for c in required if c in verified],
-            "unverified_or_missing": [c for c in required if c not in verified],
+            "verified_with_recorded_receipt": [c for c in required if observations.get(c, {}).get("state") == "verified"],
+            "matched_receipts": [c for c in required if matches[c][0]],
+            "unverified_or_missing": [c for c in required if not matches[c][0]],
+            "observation_checks": {c: reason for c, (_, reason) in matches.items()},
             "read_for_action": list(dict.fromkeys(eligible_modules)),
-            "authority": "Check current permission, target, scope and applicable safeguards before acting.",
+            "authority": "Recorded observations are not permissions or current access. Check actual action, target, scope and applicable safeguards.",
             "mutation": "none"}
 
 def verify_records(data):
@@ -109,13 +133,127 @@ def verify_records(data):
     for handoff in data["handoffs"]:
         if handoff["task"] not in tasks or not all(handoff.get(k) for k in ("time", "actor", "event", "next", "authority")):
             raise ValueError(f"Invalid handoff {handoff['id']}")
-    ready = [i for i, t in tasks.items() if t["status"] == "not_started" and not t.get("blocker")
+    ready = [i for i, t in tasks.items() if t["status"] == "not_started" and not t.get("blocker") and not t.get("owner") and not t.get("claim_id")
              and all(tasks[d]["status"] == "done" for d in t["depends_on"])]
     return {"records": {k: len(data[k]) for k in ("tasks", "handoffs", "decisions", "context")}, "ready": ready}
 
+def install_core(root=ROOT):
+    """Pin copied operating modules; preserve one source catalog and exact byte hashes."""
+    _, mods = catalog(root)
+    contents = {"START-HERE.md": (root / "START-HERE.md").read_text(),
+                "workspace.py": (root / "tools/workspace.py").read_text()}
+    entries = []
+    for m in mods.values():
+        if m["requires"] == ["workspace.core"] and m["kind"] in {"context", "playbook", "template", "workflow"} and (
+            m["path"].startswith("playbooks/") or m["path"].startswith("templates/")
+        ):
+            path = m["path"]
+            content = (root / path).read_text()
+            contents[path] = content
+            entries.append({**m, "sha256": hashlib.sha256(content.encode("utf-8")).hexdigest()})
+    contents["modules.json"] = json.dumps({"schema_version": "0.1", "catalog_version": read_json(root / "catalog/capabilities.json").get("catalog_version","0.1"),
+        "kernel_sha256": hashlib.sha256(contents["START-HERE.md"].encode("utf-8")).hexdigest(),
+        "modules": entries}, indent=2) + "\n"
+    return {".start-here/" + k: v for k, v in contents.items()}
+
+def installed_context(index_path, action):
+    """Read-only selection; refuse missing, escaped or changed installed source."""
+    index_path = Path(index_path).resolve()
+    index = read_json(index_path)
+    root = index_path.parent
+    if index.get("schema_version") != "0.1":
+        raise ValueError("Unsupported installed module index")
+    kernel = safe_path(root, "START-HERE.md")
+    if hashlib.sha256(kernel.read_bytes()).hexdigest() != index["kernel_sha256"]:
+        raise ValueError("Installed kernel drift; reconcile version before use")
+    selected = []
+    seen = set()
+    for entry in index["modules"]:
+        if entry["id"] in seen:
+            raise ValueError("Duplicate installed module ID")
+        seen.add(entry["id"])
+        if action not in entry["triggers"]:
+            continue
+        file = safe_path(root, entry["path"])
+        if hashlib.sha256(file.read_bytes()).hexdigest() != entry["sha256"]:
+            raise ValueError("Installed module drift: " + entry["id"])
+        selected.append({"id": entry["id"], "version": entry["version"], "path": str(file)})
+    return selected
+
+def session_plan(data, task_id, actor, action="session_start", index_path=None):
+    """Inspect a supplied snapshot; no claim, semantic permission decision or write."""
+    verified = verify_records(data)
+    if not isinstance(actor, str) or not actor.strip():
+        raise ValueError("Session actor label required")
+    tasks = {t["id"]: t for t in data["tasks"]}
+    if task_id not in tasks:
+        raise ValueError("Unknown task")
+    task = tasks[task_id]
+    pending = [d for d in task["depends_on"] if tasks[d]["status"] != "done"]
+    if task["status"] == "done":
+        state = "done"
+    elif task["status"] == "in_progress":
+        state = "resume_requires_verified_claim" if task.get("owner") == actor else "held_by_other_or_unknown"
+    elif task["status"] == "blocked" or task.get("blocker") or pending:
+        state = "blocked"
+    elif task.get("owner") or task.get("claim_id"):
+        state = "ownership_conflict"
+    else:
+        state = "ready_for_claim_review" if task_id in verified["ready"] else "not_ready"
+    # Exact ID matches are navigation only. Broader or free-text scopes need human/agent inspection.
+    decisions, decision_lookup = [], []
+    for d in data["decisions"]:
+        scope = d.get("scope")
+        if scope in (task_id, "workspace", "all"):
+            decisions.append({"id": d["id"], "scope": scope, "status": d.get("status"),
+                              "owner_words": d.get("owner_words"), "time": d.get("time")})
+        elif not isinstance(scope, str) or scope not in tasks:
+            decision_lookup.append({"id": d["id"], "scope": scope, "status": d.get("status")})
+    relevant_context = []
+    manual_context = []
+    inactive_context = []
+    context_conflicts = []
+    positions = {c["id"]: i for i,c in enumerate(data["context"])}
+    superseded = {}
+    for i,c in enumerate(data["context"]):
+        if str(c.get("status","")).lower() not in {"adopted","active","in_use","in use"}:
+            continue
+        refs = c.get("supersedes", [])
+        refs = [refs] if isinstance(refs,str) else refs
+        if not isinstance(refs,list) or any(not isinstance(ref,str) or ref not in positions or positions[ref] >= i for ref in refs):
+            context_conflicts.append({"id":c["id"],"reason":"invalid supersession reference; review current authority"})
+            continue
+        for ref in refs:
+            if ref in superseded and superseded[ref] != c["id"]:
+                context_conflicts.append({"id":ref,"reason":"multiple direct adopted replacements; reconcile current source"})
+            superseded[ref] = c["id"]
+    for c in data["context"]:
+        if c["id"] in superseded:
+            inactive_context.append({"id":c["id"],"status":"superseded","replacement":superseded[c["id"]]})
+            continue
+        if str(c.get("status", "")).lower() in {"revoked", "superseded"}:
+            inactive_context.append({"id":c["id"], "status":c["status"]})
+            continue
+        triggers = c.get("read_when")
+        triggers = [triggers] if isinstance(triggers, str) else triggers
+        if isinstance(triggers, list) and action in triggers:
+            relevant_context.append(c)
+        else:
+            manual_context.append({"id": c["id"], "purpose": c.get("purpose"), "read_when": c.get("read_when")})
+    return {"task": task, "actor_label": actor, "admission": state, "pending_dependencies": pending,
+            "other_ready_tasks": [t for t in verified["ready"] if t != task_id and not tasks[t].get("owner") and not tasks[t].get("claim_id")],
+            "handoffs": [h for h in data["handoffs"] if h["task"] == task_id],
+            "dependency_receipts": [{"id": d,"status": tasks[d]["status"],"receipt": tasks[d].get("receipt")} for d in task["depends_on"]],
+            "dependency_handoffs": [h for h in data["handoffs"] if h["task"] in task["depends_on"]],
+            "decision_review": decisions, "decision_scope_lookup": decision_lookup, "context_for_action": relevant_context,
+            "context_manual_lookup": manual_context, "context_inactive": inactive_context, "context_conflicts": context_conflicts,
+            "installed_modules": installed_context(index_path, action) if index_path else [],
+            "authority": "Snapshot inspection only. Reopen actual authority, verify identity/claim and interpret exact owner decisions; no permission or completion inferred.",
+            "mutation": "none"}
+
 def render_index(root=ROOT):
     caps, mods = catalog(root)
-    lines = ["# Module catalog", "", "Generated from capabilities.json; change the source, not this view.", "",
+    lines = ["# Module catalog", "", "- Source: capabilities.json; regenerate this view after changes.", "",
              "| Module | Kind | Read when | Version |", "|---|---|---|---|"]
     for m in mods.values():
         lines.append(f"| [{m['title']}](../{m['path']}) | {m['kind']} | {', '.join(m['triggers'])} | {m['version']} |")
@@ -158,6 +296,7 @@ def generate(dest, name, apply=False, root=ROOT, route="files"):
         }
     elif route != "files":
         raise ValueError("Unknown workspace route")
+    contents.update(install_core(root))
     result = {"destination": str(dest), "files": list(contents), "applied": False, "verified": False}
     if apply:
         dest.mkdir(mode=0o700, exist_ok=False)
@@ -198,6 +337,7 @@ def main():
     p = subs.add_parser("plan"); p.add_argument("target"); p.add_argument("--action", choices=sorted(ACTIONS), default="session_start"); p.add_argument("--profile", type=Path)
     p = subs.add_parser("generate"); p.add_argument("--destination", type=Path, required=True); p.add_argument("--name", required=True); p.add_argument("--apply", action="store_true"); p.add_argument("--route", choices=["files", "repo"], default="files")
     p = subs.add_parser("verify"); p.add_argument("records", type=Path)
+    p = subs.add_parser("session"); p.add_argument("records", type=Path); p.add_argument("task"); p.add_argument("--actor", required=True); p.add_argument("--action", choices=sorted(ACTIONS), default="session_start"); p.add_argument("--index", type=Path)
     args = parser.parse_args()
     try:
         if args.command == "catalog":
@@ -211,6 +351,7 @@ def main():
         if args.command == "check": result = check()
         elif args.command == "plan": result = plan(args.target, args.action, read_json(args.profile) if args.profile else None)
         elif args.command == "verify": result = verify_records(read_json(args.records))
+        elif args.command == "session": result = session_plan(read_json(args.records), args.task, args.actor,args.action,args.index)
         else: result = generate(args.destination, args.name, args.apply, route=args.route)
         print(json.dumps(result, indent=2))
         return 0

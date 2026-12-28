@@ -1,8 +1,23 @@
 # Handoff
 
-- Trigger: start/resume, meaningful checkpoint, interruption, or finish.
-- Reopen the current task and authoritative records. Reconcile the latest decision/source, not memory alone.
-- Record task ID, goal/acceptance, timestamp, actor, event, verified evidence, unresolved issues, next action and limits.
-- If a new session is addressed, distinguish delivery, receipt, actual uptake and result. No claim of wake or completion from a send alone.
-- Append corrections. Keep the recipient's own work and unrelated authorities unchanged.
-- Save, reopen and compare. If saving is unavailable the human receives a copyable handoff and the receipt says not saved.
+- Trigger: start/resume, checkpoint, interruption, assignment, finish.
+- Inputs: current authoritative task, claim, owner decisions, actual evidence.
+- Output: append-only, verified continuation record.
+
+## Handoff outline
+
+- ID / task / timestamp / actor / event / authority.
+- Outcome and done-when; current status and claim disposition.
+- Verified effects: artifact IDs, versions, receipts, actual results.
+- Unresolved: blockers, incomplete checks, conflicting evidence, remaining asks.
+- Next: actor, actionable step, relevant context/source, return condition.
+- Restrictions: exact current decision reference; no broad permission.
+
+## Delivery and continuation
+
+1. Save and reopen the handoff; preserve originals with append correction.
+2. Distinguish stored, delivered, acknowledged/read, consumed, action reported and verified effect.
+3. Note ≠ urgent wake request; neither grants task ownership.
+4. Next session finds current source and verifies task, claim, decisions, checks and next step.
+5. No tool → return proposed handoff; designated owner saves/reopens.
+6. Required actual use → independent consumer opens and acts in scope; compare resulting evidence.
