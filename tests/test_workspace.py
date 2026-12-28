@@ -51,6 +51,81 @@ class WorkspaceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             w.plan("workspace.core","session_start",p)
 
+    def test_observation_scope_and_stale_version(self):
+        profile = w.read_json(ROOT / "templates/profile.json")
+        cid = "connector.github"
+        profile["selected"].append(cid)
+        profile["destinations"][cid] = "private fixture"
+        profile["observations"][cid] = {"state":"verified","receipt":"pinned readback",
+            "target":"private fixture","capability_version":"0.1","actions":["connect"]}
+        self.assertIn(cid, w.plan(cid,"connect",profile)["matched_receipts"])
+        self.assertIn(cid, w.plan(cid,"publish",profile)["unverified_or_missing"])
+        profile["destinations"][cid] = "other fixture"
+        self.assertIn(cid, w.plan(cid,"connect",profile)["unverified_or_missing"])
+        profile["destinations"][cid] = "private fixture"
+        profile["observations"][cid]["capability_version"] = "older"
+        self.assertIn(cid, w.plan(cid,"connect",profile)["unverified_or_missing"])
+        profile["observations"][cid]["state"] = "revoked"
+        self.assertNotIn("recipes/github.md", w.plan("workspace.core","tool_select",profile)["read_for_action"])
+        self.assertIn("recipes/github.md", w.plan("workspace.core","revoke",profile)["read_for_action"])
+
+    def test_action_triggers(self):
+        self.assertIn("playbooks/session-lifecycle.md",w.plan("workspace.core","session_start")["read_for_action"])
+        self.assertIn("playbooks/task-design.md",w.plan("workspace.core","task_design")["read_for_action"])
+        self.assertIn("playbooks/install-vetting.md",w.plan("workspace.core","install")["read_for_action"])
+        self.assertNotIn("playbooks/install-vetting.md",w.plan("workspace.core","handoff")["read_for_action"])
+        self.assertIn("playbooks/model-delegation.md",w.plan("workspace.core","delegate")["read_for_action"])
+
+    def test_session_inspection_and_ownership(self):
+        data = w.read_json(ROOT / "examples/event.json")
+        plan = w.session_plan(data,"T-002","fresh")
+        self.assertEqual(plan["admission"],"blocked")
+        self.assertEqual(plan["pending_dependencies"],["T-001"])
+        self.assertEqual(plan["dependency_handoffs"][0]["id"],"H-001")
+        self.assertEqual(plan["decision_review"][0]["owner_words"], data["decisions"][0]["owner_words"])
+        self.assertEqual(w.session_plan(data,"T-001","fresh")["admission"],"held_by_other_or_unknown")
+        self.assertEqual(w.session_plan(data,"T-001","session-one")["admission"],"resume_requires_verified_claim")
+        data["tasks"][0].update(status="done",receipt="saved and reopened",owner="")
+        self.assertEqual(w.session_plan(data,"T-002","fresh")["admission"],"ready_for_claim_review")
+        data["tasks"][1]["owner"]="other"
+        self.assertEqual(w.session_plan(data,"T-002","fresh")["admission"],"ownership_conflict")
+        self.assertEqual(w.verify_records(data)["ready"],[])
+        data["context"][0]["status"]="superseded"
+        plan=w.session_plan(data,"T-002","fresh")
+        self.assertEqual(plan["context_for_action"],[])
+        self.assertEqual(plan["context_inactive"][0]["id"],"C-001")
+
+    def test_context_supersession_requires_adopted_later_source(self):
+        data=w.read_json(ROOT/"examples/event.json")
+        old=data["context"][0]
+        old["status"]="adopted"
+        newer=dict(old,id="C-002",version="0.2",supersedes="C-001",status="draft")
+        data["context"].append(newer)
+        self.assertIn("C-001",[c["id"] for c in w.session_plan(data,"T-002","fresh")["context_for_action"]])
+        newer["status"]="adopted"
+        view=w.session_plan(data,"T-002","fresh")
+        self.assertEqual([c["id"] for c in view["context_for_action"]],["C-002"])
+        self.assertEqual(view["context_inactive"][0]["replacement"],"C-002")
+
+    def test_self_contained_generated_operating_modules(self):
+        for route in ("files","repo"):
+            with tempfile.TemporaryDirectory() as folder:
+                dest=Path(folder)/"private"
+                self.assertTrue(w.generate(dest,"Test workspace",True,route=route)["verified"])
+                self.assertEqual((dest/".start-here/START-HERE.md").read_bytes(),(ROOT/"START-HERE.md").read_bytes())
+                selected=w.installed_context(dest/".start-here/modules.json","session_start")
+                self.assertIn("playbook.lifecycle",[m["id"] for m in selected])
+                self.assertNotIn("playbook.install-vetting",[m["id"] for m in selected])
+                record=dest/"fixture-export.json"
+                record.write_text((ROOT/"examples/event.json").read_text())
+                output=subprocess.run([sys.executable,".start-here/workspace.py","session","fixture-export.json","T-002",
+                    "--actor","fresh","--index",".start-here/modules.json"],cwd=dest,capture_output=True,text=True)
+                self.assertEqual(output.returncode,0,output.stderr)
+                self.assertIn("blocked",output.stdout)
+                (dest/".start-here/playbooks/session-lifecycle.md").write_text("changed without updating pin")
+                with self.assertRaisesRegex(ValueError,"module drift"):
+                    w.installed_context(dest/".start-here/modules.json","session_start")
+
     def test_record_ready_and_validation(self):
         data = w.read_json(ROOT / "examples/event.json")
         self.assertEqual(w.verify_records(data)["ready"],[])

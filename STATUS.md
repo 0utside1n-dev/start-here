@@ -3,6 +3,7 @@
 | Route | Status | Evidence still needed |
 |---|---|---|
 | Ordinary chat / manual copy | Standalone guide; fresh-context helper continued a manually transferred fictional record; coordinator saved and reopened the returned revision | Ordinary separate chat UI and real-user/cross-provider continuation |
+| Operating kernel and generated modules | Outline kernel; pinned installed module index; read-only session planner; fresh-context helper used generated file workspace; coordinator saved/reopened draft and corrected prerequisite handoff navigation | Ordinary external/provider session and genuine user adoption |
 | Shared local files | Local generator and format supplied; coordinator saved and reopened synthetic handoff | Independent session writer/readback; cross-provider test |
 | Native project/library | Provider-specific documented setup and manual fallback | Actual project/library access, save/readback, second platform session |
 | Sheets / Drive | Native request planner, manual guide; connected synthetic setup, dependency tests, typed export and second-workbook restore | Independent cross-model handoff, distinct-account denial, manual UI and real-user migration |

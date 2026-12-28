@@ -1,40 +1,53 @@
 # Start Here
 
-A portable AI workspace that grows with you. Work in one ordinary chat today; add shared records, tools and collaborators only when they help.
+![Start Here: portable operating system for AI work. Rules, context, registry, evidence and handoff connect across optional storage and collaboration routes.](assets/architecture.png)
 
-## Start in five minutes
+**Build an AI workspace that survives the end of a chat.**
 
-1. Open [START HERE](START-HERE.md). It works by itself; no connector, shell or new account needed.
-2. Give that file and one real task to your assistant. Agree where the private master record lives.
-3. Save a handoff. Open a fresh chat with the current record and check that it can continue accurately. Try the [two-session exercise](examples/first-handoff.md).
+A portable operating kit for keeping work, decisions, evidence, instructions and handoffs together. Start with one ordinary conversation. Add durable storage, connectors, transactional claims and agent coordination when they solve a real problem.
 
-If your assistant can read a repository, point it at [AGENTS.md](AGENTS.md). You can also download or copy START-HERE.md yourself; no GitHub account is needed just to read a public file.
+## What you build
 
-## Choose the capabilities that fit
-
-| Entry point | What you gain | Route |
+| Layer | Purpose | Implementation |
 |---|---|---|
-| 0. Ordinary chat | One portable record and handoff | [START HERE](START-HERE.md) |
-| 1. Shared files/project | Durable context across sessions | [Files](recipes/files.md) · [Provider adapters](recipes/providers.md) |
-| 2. Repository-native registry | Git-backed tasks, claims, history, SQLite view | [Registry](recipes/repo-registry.md) · [GitHub](recipes/github.md) |
-| 3. Connected workspace | Optional Sheets registry, Drive files, app workflows | [Sheets and Drive](recipes/sheets.md) · [Installer](docs/sheets-registry.md) · [Composio](recipes/composio.md) |
-| 4. Worker | Authenticated, transactional shared registry | [Worker](recipes/worker.md) · [Local source candidate](worker/README.md) |
-| 5. Collaboration | Distinct agents, delivery and coordination | [Collaboration](recipes/collaboration.md) · [Local inbox](docs/local-inbox.md) |
+| **Operating kernel** | Preserve owner intent, scope, working rules and completion criteria | [START HERE](START-HERE.md) |
+| **Context system** | Load only relevant, versioned playbooks and tools | [Module catalog](catalog/index.md) |
+| **Registry** | Stable tasks, dependencies, ownership, decisions and history | [Portable records](docs/records.md) |
+| **Evidence + handoff** | Save, verify and resume work in a fresh session | [Handoff exercise](examples/first-handoff.md) |
+| **Capability adapters** | Choose independent storage, provider and coordination routes | [Architecture](docs/architecture.md) |
 
-The numbers are examples, not gates. The repository route does not require Google or Composio. For connected workflows, the recommended choices are [Composio](recipes/composio.md) and the native GitHub, Drive and Sheets connections; qualify the exact actions and connect only what you need. A Worker can be adopted without Sheets or GitHub. Pick one authoritative storage route and add optional capabilities. Read [current status](STATUS.md) first: early preview, not all routes implemented or independently tested.
+## Start now
 
-## What's in the kit
+| Your situation | First action |
+|---|---|
+| One chat; no setup | Give [START HERE](START-HERE.md) to your assistant, with one real goal. |
+| Existing project / saved files | [Provider setup and manual fallback](recipes/providers.md) |
+| Multi-session Git workspace | [Repository registry](recipes/repo-registry.md) |
+| Existing shared registry or advanced infrastructure | Pick the corresponding route below; no prerequisite graduation. |
 
-- [Capability catalog](catalog/capabilities.json): true dependencies, action triggers, modules and recipes.
-- [Playbooks](catalog/index.md): reusable procedures; one source for human, agent and skill routes.
-- [Profile](templates/profile.json): private install state; permissions and evidence stay distinct.
-- [Record format](docs/records.md) and [worked example](examples/event.json): portable tasks, decisions, context and handoffs.
-- [Local helper](tools/README.md): inspect, plan, validate and create a new folder without contacting external services.
-- [Forum post draft](docs/forum-post.md): a short shareable explanation.
-- [Compatibility and reuse](docs/approach.md): links to relevant open standards and complementary tools.
+**The first real test:** save a task and handoff → reopen the current record in a fresh chat → verify it knows the outcome, limits, last evidence and next action.
 
-## Private data belongs in your workspace
+## Choose capabilities, not mandatory stages
 
-The public kit contains only generic instructions and synthetic examples. Use your own private folder or repository. Never commit or paste credentials. Don't connect, install, publish, grant access or spend money just because a recipe suggests doing so.
+| Route | Gain | Setup |
+|---|---|---|
+| 0 · Ordinary chat | Portable record, no connectors | [Kernel](START-HERE.md) |
+| 1 · Private files / project | Durable rules and context | [Files](recipes/files.md) |
+| 2 · Git / SQLite | History, claims, dependencies, portable views | [Git registry](recipes/repo-registry.md) |
+| 3 · Sheets / Drive / Composio | Shared overview, optional connectors | [Sheets](recipes/sheets.md) · [Composio](recipes/composio.md) |
+| 4 · Worker / D1 | Transactional admission and role-scoped access | [Worker](recipes/worker.md) · [Source candidate](worker/README.md) |
+| 5 · Collaboration | Coordinated tasks and durable receipts | [Local inbox](docs/local-inbox.md) · [Collaboration](recipes/collaboration.md) |
 
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [License](LICENSE)
+- Independent entry points; one authoritative store at a time.
+- Native connections and Composio are optional; no connector is assumed.
+- Public kit ≠ private workspace. Keep user records, credentials and data private.
+- [Qualification status](STATUS.md): locally tested, connected synthetic tests, and unqualified remote/provider routes are distinguished.
+
+## Explore
+
+- [Operating procedures](catalog/index.md) — action-triggered playbooks, skills, tools and connectors
+- [Agent entry](AGENTS.md) — direct assistants here when they have the repository
+- [Offline tools](tools/README.md) — generate, plan, validate, replay and verify
+- [Task packet](templates/task-packet.md) · [Evidence receipt](templates/evidence-receipt.md)
+- [Architecture and authority](docs/architecture.md)
+- [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [License](LICENSE)

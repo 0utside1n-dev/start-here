@@ -1,8 +1,13 @@
 ---
 name: handoff
-description: Save a bounded, verifiable task handoff for a new assistant session or checkpoint. Use on start, resume, interruption, meaningful progress or finish.
+description: Save a bounded, verifiable task handoff for a new assistant session or checkpoint. Use on start, resume, interruption, meaningful checkpoint, or completion.
 ---
 
-# Handoff skill
+# Handoff skill wrapper
 
-Read `../../playbooks/handoff.md` from the kit. If the host cannot resolve that path, ask for the playbook or follow the standalone handoff outline in `START-HERE.md`. No installation or connector permission is implied. Apply only the user's actual scope; save and verify in their private record.
+- Trigger: explicit handoff or checkpoint request.
+- Canonical procedure: ../../playbooks/handoff.md; kernel START-HERE.md.
+- Resolve actual source; read relevant version.
+- Apply stored/acknowledged/consumed/verified distinctions; save and reopen.
+- Missing skill/path → use the standalone kernel and handoff outline; no installation requirement.
+- No new permission from skill invocation.

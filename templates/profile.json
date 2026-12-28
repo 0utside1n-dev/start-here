@@ -2,8 +2,10 @@
   "schema_version": "0.1",
   "workspace": "My workspace",
   "authoritative_store": "manual",
-  "selected": ["workspace.core"],
+  "selected": [
+    "workspace.core"
+  ],
   "observations": {},
   "destinations": {},
-  "notes": "Private profile. State is observed capability, not action permission. Keep credentials elsewhere."
+  "notes": "Private profile; observed state is not permission. For a verified observation record state, receipt, target, capability_version and exact actions. destinations maps capability IDs to private target labels; no credentials. Recheck actual access."
 }

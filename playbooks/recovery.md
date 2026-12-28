@@ -1,6 +1,24 @@
-# Backup, migration and recovery
+# Recovery and storage changes
 
-- Trigger: install/upgrade, failed or partial writes, storage change, restoration, revocation.
-- Record current authoritative store and exact prior revision. Export stable IDs, decisions, handoffs, context and dependencies. Preserve private copies securely.
-- Compare target counts, IDs, sample and meaningful behavior. Test a restoration with synthetic or isolated data before switching. Never have two authoritative writers during cutover.
-- Resume failed setup by checking actual state and completed effects rather than rerunning writes. Roll back to a verified previous store if the new route fails. Revoke unnecessary access; record remaining obstacles.
+- Trigger: partial failed write, stale authority, export/import, revoke, migration, restore.
+- Inputs: current source, intended operation, current revision, prior verified backup, authority decision.
+- Output: known state, restored candidate, or explicit blocked action.
+
+## Recover
+
+- Stop affected write; preserve existing history, staged operation and exact error.
+- Reopen authoritative target; inspect actual result, operation ID, integrity and ownership.
+- Same operation already applied → verified receipt; do not duplicate.
+- Missing effect → retry only after actual eligibility/read/write scope confirmed.
+- Divergent history, mismatched identity, unreadable target → no force or blind overwrite; reconcile.
+- Rollback: scoped reversal/correction or isolated restore; no silent event-history deletion.
+
+## Export / migrate / revoke
+
+1. Export portable records; validate schema, IDs, relations, unknown fields, counts and evidence.
+2. Preserve independent recoverable backup; restore into isolated target; replay and compare exact state.
+3. Freeze previous authoritative writer; release/reconcile active claims; select new authority explicitly.
+4. Qualify target: read/write/denial, collision/retry, independent continuation and restore.
+5. Switch only after verified cutover; retain rollback path. Old authority read-only.
+6. Revoke unused access; check actual denial, invalidate affected observations; retain unrelated routes.
+7. Keep private records and secrets separate; retention/deletion follows explicit owner policy.
