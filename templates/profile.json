@@ -7,5 +7,5 @@
   ],
   "observations": {},
   "destinations": {},
-  "notes": "Private profile; observed state is not permission. For a verified observation record state, receipt, target, capability_version and exact actions. destinations maps capability IDs to private target labels; no credentials. Recheck actual access."
+  "notes": "Private profile; observed state is not permission. For a verified observation use the structured effect receipt described in tools/README.md. Legacy string receipts remain historical. Supply separately observed current operation context when planning; destinations maps capability IDs to private target labels. No credentials or implied authorization."
 }

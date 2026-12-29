@@ -1,4 +1,6 @@
 import copy
+import json
+from datetime import datetime, timezone
 import importlib.util
 from pathlib import Path
 import tempfile
@@ -35,8 +37,8 @@ class WorkspaceTests(unittest.TestCase):
             result = subprocess.run([sys.executable, ".start-here/registry.py", "inspect", "."],
                                     cwd=dest, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn("connector-plan", (dest/".start-here/github-connected-registry.md").read_text())
-            self.assertIn("python3 .start-here/registry.py", (dest/".start-here/github-connected-registry.md").read_text())
+            self.assertIn("connector-plan", (dest/".start-here/docs/github-connected-registry.md").read_text())
+            self.assertIn("python3 tools/registry.py", (dest/".start-here/docs/github-connected-registry.md").read_text())
 
     def test_action_specific(self):
         p = w.plan("workspace.core", "handoff")
@@ -56,18 +58,40 @@ class WorkspaceTests(unittest.TestCase):
         cid = "connector.github"
         profile["selected"].append(cid)
         profile["destinations"][cid] = "private fixture"
-        profile["observations"][cid] = {"state":"verified","receipt":"pinned readback",
-            "target":"private fixture","capability_version":"0.1","actions":["connect"]}
-        self.assertIn(cid, w.plan(cid,"connect",profile)["matched_receipts"])
-        self.assertIn(cid, w.plan(cid,"publish",profile)["unverified_or_missing"])
+        profile["observations"][cid] = {"state":"verified","receipt":"legacy pinned readback"}
+        self.assertNotIn(cid, w.plan(cid,"connect",profile)["matched_receipts"])
+        context = {cid: {"host":"host-a", "account":"identity-a", "target":"private fixture", "route":"native", "scope":"read only"}}
+        receipt = {**context[cid], "id":"fixture-1", "capability_version":"0.1", "actions":["connect"],
+                   "result":"pass", "expected":"reopen fixture", "actual":"fixture reopened", "checked_at":"2025-01-01T00:00:00Z", "expires_at":"2025-02-01T00:00:00Z"}
+        profile["observations"][cid]["receipt"] = receipt
+        now = datetime(2025,1,2,tzinfo=timezone.utc)
+        def plan(action="connect", current=context, clock=now):
+            return w.plan(cid,action,profile,current=current,now=clock)
+        self.assertIn(cid, plan()["matched_receipts"])
+        self.assertNotIn(cid, plan(current={})["matched_receipts"])
+        self.assertIn(cid, plan("publish")["unverified_or_missing"])
+        for field in w.RECEIPT_CONTEXT:
+            changed = copy.deepcopy(context); changed[cid][field] = "changed"
+            self.assertIn(cid, plan(current=changed)["unverified_or_missing"])
+        self.assertIn(cid, plan(clock=datetime(2025,2,1,tzinfo=timezone.utc))["unverified_or_missing"])
         profile["destinations"][cid] = "other fixture"
-        self.assertIn(cid, w.plan(cid,"connect",profile)["unverified_or_missing"])
+        self.assertIn(cid, plan()["unverified_or_missing"])
         profile["destinations"][cid] = "private fixture"
-        profile["observations"][cid]["capability_version"] = "older"
-        self.assertIn(cid, w.plan(cid,"connect",profile)["unverified_or_missing"])
+        receipt["capability_version"] = "older"
+        self.assertIn(cid, plan()["unverified_or_missing"])
         profile["observations"][cid]["state"] = "revoked"
         self.assertNotIn("recipes/github.md", w.plan("workspace.core","tool_select",profile)["read_for_action"])
         self.assertIn("recipes/github.md", w.plan("workspace.core","revoke",profile)["read_for_action"])
+
+    def test_selected_dependency_closure_and_revoked_chain(self):
+        profile = w.read_json(ROOT / "templates/profile.json")
+        profile["selected"] = ["collaboration.local-inbox"]
+        plan = w.plan("workspace.core", "handoff", profile)
+        self.assertIn("collaboration.manual", plan["navigation_capabilities"])
+        self.assertIn("docs/local-inbox.md", plan["read_for_action"])
+        profile["observations"] = {"collaboration.manual":{"state":"revoked"}}
+        self.assertNotIn("docs/local-inbox.md", w.plan("workspace.core","handoff",profile)["read_for_action"])
+        self.assertIn("docs/local-inbox.md", w.plan("collaboration.local-inbox","recover",profile)["read_for_action"])
 
     def test_action_triggers(self):
         self.assertIn("playbooks/session-lifecycle.md",w.plan("workspace.core","session_start")["read_for_action"])
@@ -124,8 +148,93 @@ class WorkspaceTests(unittest.TestCase):
                 self.assertEqual(output.returncode,0,output.stderr)
                 self.assertIn("blocked",output.stdout)
                 (dest/".start-here/playbooks/session-lifecycle.md").write_text("changed without updating pin")
-                with self.assertRaisesRegex(ValueError,"module drift"):
+                with self.assertRaisesRegex(ValueError,"(module drift|Bundle file drift)"):
                     w.installed_context(dest/".start-here/modules.json","session_start")
+
+    def test_pinned_offline_bundle_mixed_and_direct_worker(self):
+        with tempfile.TemporaryDirectory() as folder:
+            dest = Path(folder) / "private"
+            p = w.generate(dest, "Sample", selected=["registry.worker.install", "collaboration.local-inbox"])
+            self.assertFalse(dest.exists())
+            result = w.generate(dest, "Sample", True, selected=["registry.worker.install", "collaboration.local-inbox"])
+            self.assertEqual(p["bundle_revision"], result["bundle_revision"])
+            bundle = dest / ".start-here"
+            manifest = w.read_json(bundle / "bundle.json")
+            self.assertEqual(w.verify_bundle(bundle, result["bundle_revision"])["selected"], result["selected"])
+            self.assertIn("registry.gateway", manifest["selected"])
+            self.assertIn("collaboration.manual", manifest["selected"])
+            self.assertNotIn("registry.sheets", manifest["selected"])
+            self.assertNotIn("repo.github", manifest["selected"])
+            self.assertTrue((bundle / "worker/worker.mjs").is_file())
+            self.assertTrue((bundle / "tools/inbox.py").is_file())
+            self.assertFalse((bundle / "tools/sheets_registry.py").exists())
+            self.assertFalse((bundle / "tools/registry.py").exists())
+            self.assertEqual(w.read_json(dest / "profile.json")["authoritative_store"], "files")
+            self.assertEqual(w.read_json(dest / "profile.json")["observations"], {})
+            for doc in bundle.rglob("*.md"):
+                for link in re.findall(r"\]\(([^)\s]+)\)", doc.read_text()):
+                    if "://" not in link and not link.startswith("#"):
+                        self.assertTrue((doc.parent / link.split("#", 1)[0]).exists(), str(doc)+": "+link)
+            output = subprocess.check_output([sys.executable, ".start-here/workspace.py", "plan", "registry.worker.install",
+                "--action", "deploy", "--profile", "profile.json"], cwd=dest, text=True)
+            plan = json.loads(output)
+            self.assertIn("registry.gateway", plan["required_order"])
+            self.assertNotIn("repo.github", plan["required_order"])
+            self.assertEqual(plan["matched_receipts"], [])
+            self.assertEqual(plan["local_bundle"]["unbundled_required"], [])
+            other = json.loads(subprocess.check_output([sys.executable, ".start-here/workspace.py", "plan", "registry.sheets"], cwd=dest, text=True))
+            self.assertIn("registry.sheets", other["local_bundle"]["unbundled_required"])
+            self.assertIn("runtime.worker-source", [m["id"] for m in w.installed_context(bundle / "modules.json", "deploy")])
+            (bundle / "assets/architecture.png").write_bytes(b"damaged")
+            with self.assertRaisesRegex(ValueError,"Bundle file drift"):
+                w.verify_bundle(bundle)
+
+    def test_bundle_metadata_and_expected_pin(self):
+        with tempfile.TemporaryDirectory() as folder:
+            dest = Path(folder) / "private"
+            result = w.generate(dest, "Sample", True, selected=["registry.worker.adopt"])
+            bundle = dest / ".start-here"
+            self.assertFalse((bundle / "worker/worker.mjs").exists())
+            self.assertTrue((bundle / "worker/README.md").is_file())
+            with self.assertRaisesRegex(ValueError,"expected revision"):
+                w.verify_bundle(bundle,"sha256:other")
+            manifest = w.read_json(bundle / "bundle.json")
+            manifest["selected"].append("registry.sheets")
+            (bundle / "bundle.json").write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError,"manifest drift"):
+                w.verify_bundle(bundle,result["bundle_revision"])
+
+    def test_session_refuses_index_tampering_and_incomplete_manifest(self):
+        with tempfile.TemporaryDirectory() as folder:
+            dest = Path(folder) / "private"
+            w.generate(dest, "Sample", True)
+            bundle = dest / ".start-here"
+            ix = bundle / "modules.json"
+            original = ix.read_bytes()
+            obj = w.read_json(ix)
+            next(m for m in obj["modules"] if m["id"] == "playbook.lifecycle")["triggers"].remove("session_start")
+            ix.write_text(json.dumps(obj))
+            with self.assertRaisesRegex(ValueError, "Bundle file drift"):
+                w.installed_context(ix,"session_start")
+            # Even re-pinning the edited index cannot make metadata differ from canonical catalog.
+            manifest = w.read_json(bundle / "bundle.json")
+            manifest["files"]["modules.json"] = w.sha256(ix.read_bytes())
+            manifest["bundle_revision"] = w.bundle_revision(manifest)
+            (bundle / "bundle.json").write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError,"module selection or metadata"):
+                w.installed_context(ix,"session_start")
+            ix.write_bytes(original)
+            manifest["files"]["modules.json"] = w.sha256(original)
+            for group in ("files","source_files"):
+                manifest[group].pop("assets/architecture.png")
+            manifest["source_revision"] = w.pin_set(manifest["source_files"])
+            manifest["bundle_revision"] = w.bundle_revision(manifest)
+            (bundle / "bundle.json").write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError,"payload set mismatch"):
+                w.verify_bundle(bundle)
+            (bundle / "bundle.json").unlink()
+            with self.assertRaises(FileNotFoundError):
+                w.installed_context(ix,"session_start")
 
     def test_record_ready_and_validation(self):
         data = w.read_json(ROOT / "examples/event.json")

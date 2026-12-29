@@ -150,7 +150,7 @@ class RegistryTests(RegistryFixture):
         output = subprocess.check_output([sys.executable, ".start-here/registry.py", "export", "."],
                                          cwd=self.workspace, text=True)
         self.assertEqual(json.loads(output), self.state())
-        self.assertTrue((self.workspace/".start-here/git-registry.md").is_file())
+        self.assertTrue((self.workspace/".start-here/docs/git-registry.md").is_file())
 
     def test_invalid_time_and_data(self):
         invalid = create("T-A"); invalid["time"]="yesterday"

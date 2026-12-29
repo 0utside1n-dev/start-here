@@ -16,3 +16,5 @@
 Connected synthetic tests do not imply external deployment, real-user adoption or permissions enforcement. A catalog entry can be useful guidance before its execution route is qualified. Verify supported host/version and current permissions on each actual use.
 
 The current contract correction includes local lifecycle/claim/dependency parity and typed Sheets migration checks. The new Sheets readiness formula and upgrade path have not been rerun on a connected workbook; the earlier connected receipt applies to the previous layout only.
+
+The locally tested offline bundle includes the reference catalog, assets and selected executable packages, with content pins and dependency-closed selection. Scoped receipt matching is local validation only; no real user or remote access is inferred. Legacy receipt text is historical. Existing-workspace upgrades and actual deployment/connection qualification remain separate.

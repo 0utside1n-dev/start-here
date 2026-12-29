@@ -3,6 +3,8 @@
 - Authority: this workspace's current owner-approved rules + records.json.
 - Installed operating kernel: `.start-here/START-HERE.md`.
 - Applicable procedures: `.start-here/modules.json`; hash/version checked by the local session planner.
+- Offline reference: `.start-here/catalog/index.md`; bundle content pin: `.start-here/bundle.json`.
+- Local check: `python3 .start-here/workspace.py verify-bundle .start-here` (content integrity only).
 - Profile: profile.json; observed capability, not action authority.
 - Owner workspace overlay:
   - Purpose / outcome: confirm with owner.
