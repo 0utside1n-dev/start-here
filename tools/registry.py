@@ -312,7 +312,37 @@ def git(root, *args, check=True):
     return result
 
 
-def publish(remote, branch, op, private_confirmed=False, attempts=3):
+def history_anchor(remote, branch, commit, history):
+    """Private receipt for a previously verified destination, not a credential or permission."""
+    return {"schema_version": "0.1", "remote_sha256": hashlib.sha256(remote.encode("utf-8")).hexdigest(),
+            "branch": branch, "commit": commit, "history": history}
+
+
+def verify_anchor(anchor, remote, branch):
+    require(isinstance(anchor, dict) and anchor.get("schema_version") == "0.1", "Invalid history anchor")
+    require(anchor.get("remote_sha256") == hashlib.sha256(remote.encode("utf-8")).hexdigest() and anchor.get("branch") == branch,
+            "History anchor belongs to a different destination or branch")
+    require(isinstance(anchor.get("commit"), str) and re.fullmatch(r"[0-9a-f]{40}", anchor["commit"]), "Invalid anchor commit")
+    history = anchor.get("history")
+    require(isinstance(history, dict) and isinstance(history.get("events"), dict), "Invalid anchor history")
+    require(isinstance(history.get("base"), str) and re.fullmatch(r"[0-9a-f]{64}", history["base"]), "Invalid anchor base hash")
+    for name, value in history["events"].items():
+        require(isinstance(name, str) and re.fullmatch(r"[0-9]{8}-[A-Za-z0-9][A-Za-z0-9_-]{0,79}\.json", name) and
+                isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value), "Invalid anchor event hash")
+    require([int(name[:8]) for name in sorted(history["events"])] == list(range(1,len(history["events"])+1)), "Invalid anchor event prefix")
+    return anchor
+
+
+def save_anchor(path, anchor):
+    """Create a new receipt exclusively; never rewrite or truncate a prior trusted anchor."""
+    path = Path(path)
+    payload = encoded(anchor)
+    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as out:
+        out.write(payload)
+    require(path.read_bytes() == payload, "Anchor save readback mismatch")
+
+
+def publish(remote, branch, op, private_confirmed=False, attempts=3, anchor=None):
     """Publish one operation to a user-selected private Git repo using non-force updates."""
     require(private_confirmed, "Verify destination is your private workspace before publishing")
     require(isinstance(remote, str) and remote.strip() and not remote.startswith("-"), "Invalid remote")
@@ -324,6 +354,8 @@ def publish(remote, branch, op, private_confirmed=False, attempts=3):
     require(type(attempts) is int and 1 <= attempts <= 5, "Attempts must be 1–5")
     ref_check = git(None, "check-ref-format", "--branch", branch, check=False)
     require(ref_check.returncode == 0 and ref_check.stdout.strip() == branch and not branch.startswith("-"), "Invalid branch")
+    if anchor is not None:
+        verify_anchor(anchor, remote, branch)
     with tempfile.TemporaryDirectory(prefix="registry-publish-") as folder:
         destination = Path(folder) / "clone"
         git(folder, "clone", "--no-tags", "--single-branch", "--branch", branch, "--", remote, str(destination))
@@ -333,8 +365,8 @@ def publish(remote, branch, op, private_confirmed=False, attempts=3):
             git(destination, "checkout", "--detach", "FETCH_HEAD")
             return git(destination, "rev-parse", "HEAD").stdout.strip()
 
-        last_head = None
-        last_history = None
+        last_head = anchor["commit"] if anchor is not None else None
+        last_history = anchor["history"] if anchor is not None else None
 
         def checked_fetch():
             nonlocal last_head, last_history
@@ -347,11 +379,16 @@ def publish(remote, branch, op, private_confirmed=False, attempts=3):
             last_head, last_history = head, history
             return head
 
+        def receipt(commit, name, already_present):
+            return {"status": "verified", "already_present": already_present, "commit": commit, "event": name,
+                    "anchor": history_anchor(remote, branch, commit, last_history),
+                    "prior_anchor_checked": anchor is not None}
+
         for _ in range(attempts):
             base = checked_fetch()
             event, name, _ = prepare(destination, op)
             if event is None:
-                return {"status": "verified", "already_present": True, "commit": base, "event": name}
+                return receipt(base, name, True)
             append_local(destination, op, True)
             git(destination, "add", "--", f"registry/events/{name}")
             git(destination, "commit", "-m", "Append registry operation")
@@ -362,7 +399,7 @@ def publish(remote, branch, op, private_confirmed=False, attempts=3):
             if op["op_id"] in seen:
                 saved_op, saved_name = seen[op["op_id"]]
                 require(encoded(saved_op) == encoded(op), "Operation conflict at destination")
-                return {"status": "verified", "already_present": False, "commit": current, "event": saved_name}
+                return receipt(current, saved_name, False)
             require(attempt.returncode != 0 and current != base,
                     "Publication not verified; retain staged operation and inspect destination")
             # Only a changed remote allows retry. Re-validate against its exact latest state.
@@ -384,10 +421,24 @@ def main():
             q.add_argument("plan",type=Path)
     q = subs.add_parser("publish"); q.add_argument("remote"); q.add_argument("branch"); q.add_argument("operation", type=Path)
     q.add_argument("--private-confirmed", action="store_true")
+    q.add_argument("--anchor", type=Path); q.add_argument("--anchor-out", type=Path)
     args = p.parse_args()
     try:
         if args.cmd == "publish":
-            result = publish(args.remote, args.branch, read(args.operation), args.private_confirmed)
+            if args.anchor_out is not None:
+                require(not args.anchor_out.exists() and not args.anchor_out.is_symlink() and args.anchor_out.parent.is_dir(),
+                        "Anchor output must be a new file in an existing private folder")
+            result = publish(args.remote, args.branch, read(args.operation), args.private_confirmed,
+                             anchor=read(args.anchor) if args.anchor else None)
+            if args.anchor_out is not None:
+                try:
+                    save_anchor(args.anchor_out, result["anchor"])
+                    result["anchor_saved"] = True
+                except (ValueError, OSError, TypeError):
+                    # The remote effect was verified; retain the returned receipt and report anchor save separately.
+                    result["anchor_saved"] = False
+                    result["anchor_error"] = "Remote operation verified, anchor not saved; retain returned anchor and reconcile local output"
+
         elif args.cmd == "append":
             result = append_local(args.workspace, read(args.operation), args.apply)
         elif args.cmd == "sqlite":

@@ -48,6 +48,7 @@
   - Never embed credentials in the URL.
   - Publication is non-force, validates and retries only against the latest state, and verifies readback.
   - Keep your staged operation until confirmed.
+  - Optional cross-session protection: use `--anchor-out NEW_PRIVATE_RECEIPT.json` on a verified publication, then `--anchor PREVIOUS_PRIVATE_RECEIPT.json --anchor-out NEW_PRIVATE_RECEIPT.json` on a later one. Keep prior receipts outside the published repository; inspect remote-effect and anchor-save results separately. See the [history anchor contract](../docs/git-registry.md#optional-cross-session-history-anchor-local-git-publisher).
 - Export: `python3 tools/registry.py export ./workspace-private`; retain output in an approved private place.
 - Query: `python3 tools/registry.py sqlite ./workspace-private ./registry-view.sqlite`; creates a new disposable database and verifies its contents.
   - Existing path refused; choose a fresh path for rebuild.

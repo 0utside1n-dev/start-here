@@ -15,7 +15,7 @@
   - Filename is eight-digit sequence, hyphen, operation ID, .json.
   - Canonical JSON is sorted keys, Unicode, two-space indent, trailing newline, UTF-8.
   - No changes to earlier envelopes.
-  - Replay validates order, hash linkage, unique operation IDs and task/record invariants. A malicious writer can rewrite a whole chain; Git history and trusted publication, not hashes alone, protect append-only history.
+  - Replay validates order, hash linkage, unique operation IDs and task/record invariants. A malicious writer can rewrite a whole chain; Git history, trusted prior receipts and trusted publication, not hashes alone, protect append-only history.
 - Same ID and same payload = already applied, verified.
   - Same ID, different payload = refused. A new task revision refutes a previously staged overlapping task edit.
   - Missing dependency/cycle or invalid state = refused.
@@ -52,3 +52,12 @@
 
 - See [the exact Git-data connector procedure](github-connected-registry.md). A non-force update is fast-forward-only, not an unrestricted compare-and-swap operation.
   - Use one parent, verify actual branch and immutable history, refuse changed observed history; never revert or merge event chains.
+
+## Optional cross-session history anchor (local Git publisher)
+
+- After a verified `publish`, the result includes a private `anchor` with the exact destination-string digest, branch, commit, base-file hash and per-event-file hashes. If there was no prior anchor, it is trust-on-first-verified-observation, not proof of earlier history.
+- Save with `--anchor-out NEW_PRIVATE_RECEIPT.json` in independently controlled private storage, outside the published repository; the helper creates a new file exclusively and reads it back. Retain the earlier receipt.
+- In a later session, supply `--anchor PREVIOUS_PRIVATE_RECEIPT.json --anchor-out NEW_PRIVATE_RECEIPT.json`. Exact destination and branch must match. Before staging or retrying, the publisher requires the pinned commit to be an ancestor of the actual current branch and all pinned base/event bytes to be unchanged. A non-force descendant that rewrites an earlier event is also refused.
+- A verified remote effect and a saved anchor are reported separately. If anchor save failed, retain the returned verified receipt privately and resolve local storage; do not blindly repeat the remote operation.
+- Reconcile divergence with the owner and independently verified backup/history; never silently replace a trusted anchor to make a rewrite pass. Anchors are evidence, not server-side authentication; a writer with access to both stores can tamper. The caller must keep the anchor private, independent and trusted.
+- The local anchor currently supports 40-character Git commit IDs only; SHA-256 Git repositories are not qualified. The connector route still verifies its observed prefix per operation; across-session ancestry/prefix checks must be supplied and qualified separately on the actual connector. No branch-protection or distinct-account enforcement is claimed.
