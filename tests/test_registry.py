@@ -223,6 +223,47 @@ class GitPublicationTests(RegistryFixture):
         self.assertEqual(len(self.read_remote()[1]),1)
         self.assertTrue(self.publish(create("T-A"))["already_present"])
 
+    def test_persisted_anchor_allows_fast_forward_rejects_coherent_rewrite(self):
+        first = self.publish(create("T-A"))
+        path = self.root / "trusted-anchor.json"
+        r.save_anchor(path, first["anchor"])
+        self.assertEqual(r.read(path), first["anchor"])
+        with self.assertRaises(FileExistsError):
+            r.save_anchor(path, first["anchor"])
+        # Independent legitimate writer extends remote; new publication accepts the pinned older ancestor.
+        self.publish(create("T-B"))
+        third = r.publish(self.remote_url,"main",create("T-C"),True,anchor=r.read(path))
+        self.assertTrue(third["prior_anchor_checked"])
+        self.assertEqual(len(third["anchor"]["history"]["events"]),3)
+        # Coherent, valid replacement history in the local synthetic remote; no real destination harmed.
+        clone = Path(tempfile.mkdtemp(dir=self.root))/"rewrite"
+        r.git(self.root,"clone","--branch","main","--",self.remote_url,str(clone))
+        r.git(clone,"reset","--hard","HEAD~3")
+        r.append_local(clone,create("T-Replacement"),True)
+        r.git(clone,"add","registry/events")
+        r.git(clone,"commit","-m","Synthetic rewritten history")
+        r.git(clone,"push","--force","origin","main")
+        self.assertEqual([x["id"] for x in self.read_remote()[0]["tasks"]],["T-Replacement"])
+        with self.assertRaisesRegex(ValueError,"moved backward or diverged"):
+            r.publish(self.remote_url,"main",create("T-D"),True,anchor=r.read(path))
+        self.assertEqual(len(self.read_remote()[1]),1)
+
+    def test_persisted_anchor_refuses_changed_history_even_on_descendant(self):
+        first = self.publish(create("T-A"))
+        clone = Path(tempfile.mkdtemp(dir=self.root))/"rewrite"
+        r.git(self.root,"clone","--branch","main","--",self.remote_url,str(clone))
+        for event in (clone/"registry/events").glob("*.json"):
+            event.unlink()
+        r.append_local(clone,create("T-Replacement"),True)
+        r.git(clone,"add","-A","registry/events")
+        r.git(clone,"commit","-m","Synthetic rewrite of prefix")
+        r.git(clone,"push","origin","main")
+        with self.assertRaisesRegex(ValueError,"Published registry history changed"):
+            r.publish(self.remote_url,"main",create("T-B"),True,anchor=first["anchor"])
+        self.assertEqual(len(self.read_remote()[1]),1)
+        with self.assertRaisesRegex(ValueError,"different destination"):
+            r.publish(self.remote_url,"main",create("T-B"),True,anchor={**first["anchor"],"branch":"other"})
+
     def test_private_confirmation_required(self):
         with self.assertRaisesRegex(ValueError,"private"):
             r.publish(self.remote_url,"main",create("T-A"))
