@@ -1,6 +1,6 @@
 {
   "schema_version": "0.1",
-  "catalog_version": "0.17",
+  "catalog_version": "0.18",
   "module_defaults": {"source_kind":"kit-relative","license":"MIT","trust":"maintained guidance; inspect source before executable use","scope":"private workspace; no live authority","status":"documented"},
   "capabilities": [
     {"id":"workspace.core","title":"Portable record and handoff","level_hint":0,"status":"documented","requires":[],"optional":[],"recipe":"START-HERE.md","version":"0.6"},
@@ -17,7 +17,7 @@
     {"id":"repo.github","title":"Private GitHub workspace","level_hint":2,"status":"connector-tested","requires":["workspace.core"],"optional":["storage.files","connector.github","connector.composio","registry.repo"],"recipe":"recipes/github.md","version":"0.1"},
     {"id":"cloudflare.deploy","title":"Authorized Cloudflare deployment and storage binding","level_hint":4,"status":"candidate","requires":[],"optional":[],"recipe":"recipes/worker.md","version":"0.1"},
     {"id":"registry.gateway","title":"Compatible authenticated service front door","level_hint":4,"status":"candidate","requires":[],"optional":[],"recipe":"recipes/worker.md","version":"0.1"},
-    {"id":"registry.worker.install","title":"New Worker registry installation","level_hint":4,"status":"local-candidate","requires":["workspace.core","cloudflare.deploy","registry.gateway","backup.external"],"optional":["registry.sheets","repo.github","registry.repo"],"recipe":"recipes/worker.md","version":"0.4"},
+    {"id":"registry.worker.install","title":"New Worker registry installation","level_hint":4,"status":"local-candidate","requires":["workspace.core","cloudflare.deploy","registry.gateway","backup.external"],"optional":["registry.sheets","repo.github","registry.repo"],"recipe":"recipes/worker.md","version":"0.5"},
     {"id":"registry.worker.adopt","title":"Adopt a compatible existing Worker registry","level_hint":4,"status":"candidate","requires":["workspace.core","registry.gateway","backup.external"],"optional":["registry.sheets","repo.github","registry.repo"],"recipe":"recipes/worker.md","version":"0.1"},
     {"id":"backup.external","title":"Independent recoverable backup and export","level_hint":4,"status":"candidate","requires":["workspace.core"],"optional":["repo.github","storage.files"],"recipe":"playbooks/recovery.md","version":"0.1"},
     {"id":"collaboration.manual","title":"Distinct coordinated task owners","level_hint":5,"status":"documented","requires":["workspace.core"],"optional":["storage.files","registry.sheets","registry.worker.adopt","registry.worker.install","registry.repo"],"recipe":"recipes/collaboration.md","version":"0.1"},

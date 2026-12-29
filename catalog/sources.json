@@ -209,13 +209,23 @@
       "license": "MIT",
       "rights_basis": "LICENSE; Original implementation under kit MIT; platform terms separate",
       "disposition": "include-original-generic",
-      "qualification": "Local SQLite and handler tests; actual deployment unqualified",
+      "qualification": "Local SQLite and handler tests against original and prebuilt module; reproducible package; actual deployment separately qualified",
       "paths": [
         "worker/.gitignore",
         "worker/README.md",
         "worker/migrations/0001_registry.sql",
+        "worker/package-guide.md",
+        "worker/package.py",
+        "worker/package/.gitignore",
+        "worker/package/LICENSE",
+        "worker/package/README.md",
+        "worker/package/manifest.json",
+        "worker/package/migrations/0001_registry.sql",
+        "worker/package/worker.mjs",
+        "worker/package/wrangler.example.jsonc",
         "worker/records.mjs",
         "worker/sql.mjs",
+        "worker/start-here-worker-0.2.1.zip",
         "worker/test.mjs",
         "worker/verify-history.mjs",
         "worker/worker.mjs",
@@ -281,6 +291,13 @@
       "qualification": "Reference scope only; no provider access, installation or permission inferred."
     },
     {
+      "url": "https://developers.cloudflare.com/d1/platform/pricing/",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "Public material linked only; no third-party source included.",
+      "qualification": "Documentation link; actual deployment and authorization separate."
+    },
+    {
       "url": "https://developers.cloudflare.com/d1/sql-api/sql-statements/",
       "revision": "Mutable public URL; recheck current edition on use",
       "disposition": "reference-only",
@@ -307,6 +324,20 @@
       "disposition": "reference-only",
       "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
       "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://developers.cloudflare.com/workers/platform/pricing/",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "Public material linked only; no third-party source included.",
+      "qualification": "Documentation link; actual deployment and authorization separate."
+    },
+    {
+      "url": "https://developers.cloudflare.com/workers/wrangler/commands/#deploy",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "Public material linked only; no third-party source included.",
+      "qualification": "Documentation link; actual deployment and authorization separate."
     },
     {
       "url": "https://developers.cloudflare.com/workers/wrangler/configuration/",

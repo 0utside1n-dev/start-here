@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 globalThis.crypto ??= webcrypto;
 // Cloudflare-specific Web Crypto extension; Node tests use the native constant-time equivalent.
 if (!crypto.subtle.timingSafeEqual) Object.defineProperty(crypto.subtle,"timingSafeEqual",{value:(a,b)=>timingSafeEqual(a,b)});
-import worker from "./worker.mjs";
+import sourceWorker from "./worker.mjs";
+import packagedWorker from "./package/worker.mjs";
 import { applyOperation, normalizeBase, canonical } from "./records.mjs";
 import { verifyHistory } from "./verify-history.mjs";
 import { BASE_SQL, APPEND_SQL, TIP_SQL, RECEIPT_SQL, EVENT_SQL } from "./sql.mjs";
@@ -99,8 +100,9 @@ class LocalSqliteBinding {
   }
   close(){this.db.close();}
 }
+for(const [implementation,worker] of [["source",sourceWorker],["package",packagedWorker]])
 for(const [label,Binding] of [["in-memory D1-shaped double",MemoryBinding],["real local SQLite",LocalSqliteBinding]]) {
-test("HTTP identity, task scope, retry and receipts: "+label,{skip:Binding===LocalSqliteBinding&&!DatabaseSync?"node:sqlite unavailable":false},async(t)=>{
+test("HTTP identity, task scope, retry and receipts: "+implementation+" / "+label,{skip:Binding===LocalSqliteBinding&&!DatabaseSync?"node:sqlite unavailable":false},async(t)=>{
 
   const fixtures=[
     ["administrator","admin",undefined],

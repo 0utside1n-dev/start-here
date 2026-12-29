@@ -610,6 +610,13 @@ def bundle_source_paths(caps, mods, chosen, root=ROOT):
     # New transport is an optional payload; retain exact pre-0.16 bundle layouts.
     if tuple(map(int, version.split("."))) >= (0, 16) and "collaboration.inbox" in chosen:
         paths.update(("tools/inbox.py", "tools/inbox_http.py", "tests/test_inbox_http.py"))
+    if tuple(map(int, version.split("."))) >= (0, 18) and "registry.worker.install" in chosen:
+        paths.update(("worker/package.py", "worker/package-guide.md",
+                      "worker/start-here-worker-0.2.1.zip", "worker/package/.gitignore",
+                      "worker/package/README.md", "worker/package/LICENSE",
+                      "worker/package/manifest.json", "worker/package/worker.mjs",
+                      "worker/package/wrangler.example.jsonc",
+                      "worker/package/migrations/0001_registry.sql"))
     paths.update(c["recipe"] for c in caps.values())
     paths.update(m["path"] for m in mods.values())
     for cid in chosen:
