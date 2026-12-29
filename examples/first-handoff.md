@@ -40,7 +40,7 @@
 - **START HERE:** Resume only from the current record.
   - Read the task, handoff, decision and relevant source.
   - Keep a single current writer and record saved evidence.
-  - Draft only; no external contacts, bookings, invitations or publication.
+  - Draft only; no contacting anyone, booking, sending invitations or publication.
   - Ask only if a material choice is missing.
 
 - **Source notice (fictional):** approved date Saturday, 6 June 2026; venue access 10:00–12:00; entrance north; exit south.
