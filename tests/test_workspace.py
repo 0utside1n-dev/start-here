@@ -104,6 +104,16 @@ class WorkspaceTests(unittest.TestCase):
                                  for m in scoped["task"]["installed_modules"]))
             self.assertTrue(any(m["id"]=="playbook.recovery" for m in scoped["task"]["installed_modules"]))
 
+    def test_native_library_route_is_independent_and_not_an_access_grant(self):
+        p=w.plan("host.library.chatgpt","session_start")
+        self.assertEqual(p["required_order"], ["workspace.core","host.library.chatgpt"])
+        self.assertEqual(p["package_status"], "connector-tested")
+        self.assertEqual(p["matched_receipts"],[])
+        self.assertIn("host.library.chatgpt",p["unverified_or_missing"])
+        self.assertIn("recipes/providers.md",p["read_for_action"])
+        self.assertNotIn("host.project",p["required_order"])
+        self.assertNotIn("registry.sheets",p["required_order"])
+
     def test_worker_direct(self):
         for target in ("registry.worker.install", "registry.worker.adopt"):
             p = w.plan(target, "deploy")

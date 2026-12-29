@@ -63,6 +63,17 @@
 
 - Official source: [Using Library to manage files in ChatGPT](https://help.openai.com/en/articles/20001052-using-library-to-manage-files-in-chatgpt), sections "Availability", "Add a saved file to a chat", "Download files" and "Save files and manage storage".
 
+### Native Library record route — bounded observed evidence
+
+- Capability: `host.library.chatgpt`, native file operations; optional, independent of a provider project.
+- If your current host exposes actual private Library read/create/replace operations:
+  1. Select one private synthetic or user-authorized record; save and reopen its complete content and current native version.
+  2. For a continuation, give a genuinely fresh reader only the authorized reference. Have it identify the exact revision, prior receipt, dependency and scope, then draft or propose a next handoff.
+  3. The designated writer checks the expected current version before replacing the same record. If the version changed, reconcile rather than overwriting. Preserve earlier records and verify the returned current text.
+  4. Record completion only after the intended effect and save/readback. Reopen the terminal record from a fresh reader; no transfer or send is implied.
+- Actual bounded test: one fictional private file, native versions 0–3, complete returned-text readbacks, two separately invoked fresh-context helpers using only the record reference. The first helper drafted, the designated writer saved and reopened, the second confirmed the terminal draft and restriction. No ordinary external chat UI, arbitrary account access, separate provider, real collaboration or live effect verified.
+- If a native file action is unavailable, use the existing manual attachment/save route; do not assume a Library link alone confers access.
+
 ## Claude Projects
 
 - For a classic project available in the current account, choose the intended private project; confirm project type, visibility and project-knowledge access rather than assuming all Claude surfaces behave alike.
