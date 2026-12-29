@@ -12,6 +12,6 @@
     {"id":"D-001","time":"2026-01-01T12:00:00Z","owner_words":"Keep invitations as drafts until the date is confirmed.","scope":"T-002","status":"adopted"}
   ],
   "context": [
-    {"id":"C-001","path":"START-HERE.md","purpose":"Working rules and entry","read_when":"session_start","version":"0.1"}
+    {"id":"C-001","path":"START-HERE.md","purpose":"Working rules and entry","read_when":"session_start","version":"0.1","status":"adopted"}
   ]
 }

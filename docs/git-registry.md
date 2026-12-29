@@ -34,13 +34,13 @@
 | unblock | blocked task ID / current integer / null | reason, next |
 | dependencies | unclaimed not-started task ID / current integer / null | depends_on (existing task IDs; cycles refused) |
 | decision | null / null / null | id, time, owner_words, scope, status (proposed/adopted/declined/superseded), optional supersedes |
-| context | null / null / null | id, path, purpose, read_when, version, optional trust/supersedes |
+| context | null / null / null | id, path, purpose, read_when (text or list), version, optional trust/status/supersedes (ID or list) |
 
 - Handoff object: id, time (ISO 8601), verified, evidence, open, next, authority.
   - Each field is nonempty text.
   - Use an explicit "none" where appropriate; the publisher checks structure, not truth of evidence or authorization.
   - Actor, task and event are filled from the validated operation.
-  - Decision/context entries are appended and corrections reference the superseded ID; they never authorize actions on their own.
+  - Decision/context entries are appended and corrections reference the superseded ID; context lifecycle follows the [portable contract](records.md) including draft and revocation. Entries never authorize actions on their own.
   - Export includes claim and revision metadata; preserve it until a consciously verified migration resolves claims.
 
 - SQLite tables: records (all JSON), tasks, dependencies, operations, metadata; ready view filters completed dependencies.

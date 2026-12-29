@@ -10,7 +10,7 @@
 | Tab | Header columns in order |
 |---|---|
 | START HERE | key, value |
-| Tasks | id, outcome, done_when, status, owner, receipt, blocker, next, extra_json |
+| Tasks | id, outcome, done_when, status, owner, receipt, blocker, next, claim_id, extra_json |
 | Dependencies | task, prerequisite, check |
 | Handoff log | id, task, time, actor, event, verified, evidence, open, next, authority, extra_json |
 | Decisions | id, time, owner_words, scope, status, extra_json |
@@ -39,7 +39,7 @@
 ```
 - Ready B2:
 ```
-=IF(Tasks!A2="","",IF(OR(SUMPRODUCT(--EXACT(Tasks!$A$2:$A$101,Tasks!A2))<>1,Tasks!B2="",Tasks!C2=""),"invalid",IF(AND(EXACT(Tasks!D2,"not_started"),Tasks!E2="",Tasks!G2="",SUMPRODUCT(--EXACT(Dependencies!$A$2:$A$101,Tasks!A2),--(Dependencies!$C$2:$C$101<>"done"))=0),"ready","not_ready")))
+=IF(Tasks!A2="","",IF(OR(SUMPRODUCT(--EXACT(Tasks!$A$2:$A$101,Tasks!A2))<>1,Tasks!B2="",Tasks!C2=""),"invalid",IF(AND(EXACT(Tasks!D2,"not_started"),Tasks!E2="",Tasks!G2="",Tasks!I2="",SUMPRODUCT(--EXACT(Dependencies!$A$2:$A$101,Tasks!A2),--(Dependencies!$C$2:$C$101<>"done"))=0),"ready","not_ready")))
 ```
 
 - Set warning protections on Dependencies C2:C101 and Ready A2:B101.
