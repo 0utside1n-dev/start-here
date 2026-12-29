@@ -1,6 +1,6 @@
 {
   "schema_version": "0.1",
-  "catalog_version": "0.13",
+  "catalog_version": "0.14",
   "module_defaults": {"source_kind":"kit-relative","license":"MIT","trust":"maintained guidance; inspect source before executable use","scope":"private workspace; no live authority","status":"documented"},
   "capabilities": [
     {"id":"workspace.core","title":"Portable record and handoff","level_hint":0,"status":"documented","requires":[],"optional":[],"recipe":"START-HERE.md","version":"0.6"},
@@ -34,7 +34,7 @@
     {"id":"playbook.recovery","kind":"playbook","title":"Recovery","path":"playbooks/recovery.md","requires":["workspace.core"],"triggers":["install","deploy","migrate","revoke","recover"],"version":"0.3","fallback":"Retain current master and verify private restore source"},
     {"id":"playbook.claims","kind":"playbook","title":"Claims and collaboration","path":"playbooks/claims.md","requires":["workspace.core"],"triggers":["claim","handoff","collaborate"],"version":"0.2","fallback":"Designated single writer and explicit task owners"},
     {"id":"skill.handoff","kind":"skill","title":"Optional handoff skill wrapper","path":"skills/handoff/SKILL.md","requires":["workspace.core"],"triggers":["skill_handoff"],"version":"0.1","fallback":"Use the ordinary handoff playbook without a skill"},
-    {"id":"tool.local-helper","kind":"tool","title":"Local planner and generator","path":"tools/README.md","requires":["workspace.core"],"triggers":["generate","diagnose"],"version":"0.6","fallback":"Standalone kernel and manual records"},
+    {"id":"tool.local-helper","kind":"tool","title":"Local planner and generator","path":"tools/README.md","requires":["workspace.core"],"triggers":["generate","diagnose"],"version":"0.7","fallback":"Standalone kernel and manual records"},
     {"id":"connector.google-route","kind":"connector","title":"Google route outline","path":"recipes/sheets.md","requires":["connector.google"],"triggers":["connect"],"version":"0.1","fallback":"Manual copy/import; no assumed connector","status":"candidate"},
     {"id":"plugin.discovery","kind":"plugin","title":"Optional package discovery and vetting","path":"playbooks/tool-discovery.md","requires":["workspace.core"],"triggers":["plugin_select"],"version":"0.2","fallback":"Use existing tools or manual workflow; do not enable automatically","status":"candidate"},
     {"id":"runtime.worker","kind":"runtime","title":"Worker interface and source candidate","path":"recipes/worker.md","requires":["registry.gateway"],"triggers":["deploy","connect","claim"],"version":"0.1","fallback":"Use declared existing store or documented manual proposal","status":"candidate"},

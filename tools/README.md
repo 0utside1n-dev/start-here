@@ -124,3 +124,9 @@ Use exact privately observed source/target references and revisions; the example
 - Validate an existing portable evidence attachment without changing the task registry or private record; see [research and review](../playbooks/research-review.md).
 - The reported disposition counts are as recorded, not verified effects. Check original sources, rights and current authority separately.
 - No helper needed for manual capture in the current private handoff.
+
+### Public source-family audit (maintainers)
+
+- `python tools/workspace.py sources` — exact declared source map and file digests; verified installed bundles report their selected subset.
+- `python tools/workspace.py sources --privacy --private-terms /path/outside/checkout/terms.txt` — optional local literal terms plus generic pattern screen; never print matched values.
+- See [source rights and release checks](../docs/release-sources.md). This is read-only, not an authority or operating prerequisite.

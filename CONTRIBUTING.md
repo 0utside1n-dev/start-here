@@ -7,3 +7,5 @@
 - Keep the standalone route lightweight and alternatives optional. Avoid duplicate instructions and unneeded requirements.
 
 - For a substantive release, update the affected existing public gap in [catalog/roadmap.json](catalog/roadmap.json) and regenerate [ROADMAP.md](ROADMAP.md) with the offline helper. Link precise public evidence; retain remaining scope. Do not copy private records or treat a public gap as a user-task authority.
+
+- Record exact changed source-family decisions in [catalog/sources.json](catalog/sources.json); see [source rights and release checks](docs/release-sources.md). Run the read-only coverage and scoped privacy screen; retain separate binary/history/rights and public revision readback.

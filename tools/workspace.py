@@ -10,6 +10,7 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 import re
 import sys
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 STATES = {"documented", "exposed", "eligible", "connected", "configured", "verified", "unavailable", "unknown", "revoked"}
@@ -539,6 +540,8 @@ def bundle_source_paths(caps, mods, chosen, root=ROOT):
         paths.update(("ROADMAP.md","catalog/roadmap.json"))
     if tuple(map(int, version.split("."))) >= (0, 13):
         paths.add("examples/research-evidence.json")
+    if tuple(map(int, version.split("."))) >= (0, 14):
+        paths.update(("catalog/sources.json", "docs/release-sources.md"))
     paths.update(c["recipe"] for c in caps.values())
     paths.update(m["path"] for m in mods.values())
     for cid in chosen:
@@ -1157,6 +1160,117 @@ def generate(dest, name, apply=False, root=ROOT, route="files", selected=()):
         verify_bundle(dest / ".start-here", manifest["bundle_revision"])
     return result
 
+def documentation_links(text):
+    return {url.rstrip(".,;:") for url in re.findall(r"https?://[^\s<>()\[\]\"']+", text)
+            if not url.startswith("https://github.com/0utside1n-dev/start-here/") and
+            url != "https://github.com/0utside1n-dev/start-here"}
+
+
+def source_inventory(root=ROOT, privacy=False, private_terms=None):
+    """Declared source/release coverage, not a license or permission determination."""
+    root = Path(root).resolve()
+    obj = read_json(root / "catalog/sources.json")
+    if obj.get("schema_version") != "0.1":
+        raise ValueError("Unsupported source inventory schema")
+    declared, families = {}, set()
+    for family in obj["families"]:
+        fields = ("id", "origin", "license", "rights_basis", "disposition", "qualification")
+        if not all(isinstance(family.get(k), str) and family[k].strip() for k in fields):
+            raise ValueError("Incomplete source family")
+        if family["id"] in families or not family["paths"] or not isinstance(family["paths"], list):
+            raise ValueError("Duplicate or empty source family")
+        families.add(family["id"])
+        for path in family["paths"]:
+            # Validate canonical paths even for source files omitted from a selected bundle.
+            if (not isinstance(path, str) or not path or "\\" in path or ":" in path or
+                any(part in {"", ".", ".."} for part in path.split("/")) or path in declared):
+                raise ValueError("Invalid or duplicate declared source path")
+            declared[path] = family
+    bundle = (root / "bundle.json").is_file()
+    if bundle:
+        managed_bundle(root)
+        actual = set(read_json(root / "bundle.json")["source_files"])
+    elif (root / ".git").exists():
+        git = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+                             capture_output=True, check=True)
+        actual = {p.decode("utf-8") for p in git.stdout.split(b"\0") if p}
+    else:
+        actual = {p.relative_to(root).as_posix() for p in root.rglob("*")
+                  if (p.is_file() or p.is_symlink()) and "__pycache__" not in p.relative_to(root).parts
+                  and p.suffix != ".pyc"}
+    extra = actual - declared.keys()
+    missing = set() if bundle else declared.keys() - actual
+    if extra or missing:
+        # Do not emit an unknown path: it may itself contain a private name.
+        raise ValueError(f"Source coverage mismatch: {len(extra)} unknown, {len(missing)} missing")
+    refs = {}
+    for ref in obj["external_references"]:
+        if (not all(isinstance(ref.get(k), str) and ref[k].strip() for k in
+                    ("url", "revision", "disposition", "rights_basis", "qualification")) or
+                ref["url"] in refs or not ref["url"].startswith("https://")):
+            raise ValueError("Invalid or duplicate external source reference")
+        refs[ref["url"]] = ref
+    patterns = []
+    if private_terms is not None and not privacy:
+        raise ValueError("Private terms require --privacy")
+    if privacy:
+        ids = set()
+        for item in obj["privacy_patterns"]:
+            if item["id"] in ids:
+                raise ValueError("Duplicate privacy pattern")
+            ids.add(item["id"])
+            patterns.append((item["id"], re.compile(item["regex"])))
+        if private_terms is not None:
+            terms_path = Path(private_terms)
+            if (terms_path.is_symlink() or not terms_path.is_file() or
+                    terms_path.resolve().is_relative_to(root)):
+                raise ValueError("Private terms must be an existing file outside the audited tree")
+            for term in terms_path.read_text(encoding="utf-8").splitlines():
+                if term.strip() and not term.lstrip().startswith("#"):
+                    patterns.append(("private-literal", re.compile(re.escape(term.strip()), re.IGNORECASE)))
+    found_links, hits, binary, files = set(), [], [], []
+    def safe_location(path):
+        return "[redacted source path]" if any(pattern.search(path) for _, pattern in patterns) else path
+    for path in sorted(actual):
+        if privacy:
+            for label in sorted({label for label, pattern in patterns if pattern.search(path)}):
+                hits.append({"path": safe_location(path), "line": None, "class": label})
+        source = safe_path(root, path)
+        if (root / path).is_symlink() or any(parent.is_symlink() for parent in (root / path).parents if parent != root and parent.is_relative_to(root)):
+            raise ValueError("Symlink in declared source")
+        data = source.read_bytes()
+        family = declared[path]
+        files.append({"path": path, "family": family["id"], "license": family["license"], "sha256": sha256(data)})
+        try:
+            content = data.decode("utf-8")
+            if "\x00" in content:
+                raise UnicodeError("binary")
+        except UnicodeError:
+            binary.append(path)
+            continue
+        if source.suffix.lower() == ".md":
+            found_links.update(documentation_links(content))
+        if privacy:
+            for number, line in enumerate(content.splitlines(), 1):
+                for label in sorted({label for label, pattern in patterns if pattern.search(line)}):
+                    hits.append({"path": safe_location(path), "line": number, "class": label})
+    if found_links - refs.keys() or (not bundle and refs.keys() - found_links):
+        raise ValueError("External documentation reference coverage mismatch")
+    if hits:
+        return {"schema_version": "0.1", "privacy": {"performed": True, "findings": hits,
+                "binary_not_scanned": [safe_location(path) for path in binary]},
+                "qualification": "Publication screen found matches; detailed inventory withheld.", "mutation": "none"}
+    return {"schema_version": "0.1", "scope": "selected-installed-bundle" if bundle else "source-checkout",
+            "catalog_version": read_json(root / "catalog/capabilities.json")["catalog_version"],
+            "file_count": len(files), "files": files, "family_count": len(families),
+            "unbundled_count": len(declared) - len(actual),
+            "external_reference_count": len(found_links),
+            "external_references": [refs[url] for url in sorted(found_links)],
+            "privacy": {"performed": privacy, "findings": hits, "binary_not_scanned": binary},
+            "qualification": "Declared rights and file coverage only; not independent rights, authority or security clearance.",
+            "mutation": "none"}
+
+
 def check(root=ROOT):
     caps, mods = catalog(root)
     if (root / "catalog/index.md").read_text() != render_index(root):
@@ -1176,6 +1290,8 @@ def check(root=ROOT):
                 raise ValueError(f"Unresolved local link in {file.relative_to(root)}: {link}")
     if tuple(map(int,version.split("."))) >= (0,13):
         evidence_packet(read_json(root / "examples/research-evidence.json"))
+    if tuple(map(int, version.split("."))) >= (0,14):
+        source_inventory(root)
     verify_records(read_json(root / "examples/event.json"))
     validate_profile(read_json(root / "templates/profile.json"), caps)
     return {"capabilities": len(caps), "modules": len(mods), "local_links": "ok", "catalog": "in_sync", "sample_records": "valid"}
@@ -1184,6 +1300,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subs = parser.add_subparsers(dest="command", required=True)
     subs.add_parser("check")
+    p = subs.add_parser("sources"); p.add_argument("--privacy", action="store_true"); p.add_argument("--private-terms", type=Path)
     p = subs.add_parser("catalog"); p.add_argument("--write", action="store_true")
     p = subs.add_parser("evidence"); p.add_argument("packet", type=Path)
     p = subs.add_parser("roadmap"); p.add_argument("--write",action="store_true"); p.add_argument("--capability")
@@ -1234,6 +1351,11 @@ def main():
             result = roadmap(capability=args.capability)
         elif args.command == "evidence": result = evidence_packet(read_json(args.packet))
         elif args.command == "check": result = check()
+        elif args.command == "sources":
+            result = source_inventory(privacy=args.privacy, private_terms=args.private_terms)
+            if result["privacy"]["findings"]:
+                print(json.dumps(result, indent=2))
+                return 1
         elif args.command == "plan": result = plan(args.target, args.action, read_json(args.profile) if args.profile else None, current=read_json(args.operation_context) if args.operation_context else None)
         elif args.command == "verify": result = verify_records(read_json(args.records))
         elif args.command == "session": result = session_plan(read_json(args.records), args.task, args.actor,args.action,args.index)
@@ -1265,8 +1387,12 @@ def main():
         else: result = generate(args.destination, args.name, args.apply, route=args.route, selected=args.select)
         print(json.dumps(result, indent=2))
         return 0
-    except (ValueError, OSError, KeyError, TypeError) as exc:
-        print(f"Not verified: {exc}", file=sys.stderr); return 1
+    except (ValueError, OSError, KeyError, TypeError, subprocess.CalledProcessError, re.error) as exc:
+        if args.command == "sources" and args.privacy:
+            print("Not verified: source privacy screen could not complete; details suppressed to protect potentially private values.", file=sys.stderr)
+        else:
+            print(f"Not verified: {exc}", file=sys.stderr)
+        return 1
 
 if __name__ == "__main__":
     raise SystemExit(main())

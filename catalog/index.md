@@ -16,7 +16,7 @@
 | [Recovery](../playbooks/recovery.md) | playbook | install, deploy, migrate, revoke, recover | 0.3 | documented | Retain current master and verify private restore source |
 | [Claims and collaboration](../playbooks/claims.md) | playbook | claim, handoff, collaborate | 0.2 | documented | Designated single writer and explicit task owners |
 | [Optional handoff skill wrapper](../skills/handoff/SKILL.md) | skill | skill_handoff | 0.1 | documented | Use the ordinary handoff playbook without a skill |
-| [Local planner and generator](../tools/README.md) | tool | generate, diagnose | 0.6 | documented | Standalone kernel and manual records |
+| [Local planner and generator](../tools/README.md) | tool | generate, diagnose | 0.7 | documented | Standalone kernel and manual records |
 | [Google route outline](../recipes/sheets.md) | connector | connect | 0.1 | candidate | Manual copy/import; no assumed connector |
 | [Optional package discovery and vetting](../playbooks/tool-discovery.md) | plugin | plugin_select | 0.2 | candidate | Use existing tools or manual workflow; do not enable automatically |
 | [Worker interface and source candidate](../recipes/worker.md) | runtime | deploy, connect, claim | 0.1 | candidate | Use declared existing store or documented manual proposal |
