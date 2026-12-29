@@ -16,6 +16,41 @@ const time = v => typeof v === "string" &&
   Number.isFinite(Date.parse(v));
 const collections = ["tasks", "handoffs", "decisions", "context"];
 const statuses = ["not_started", "in_progress", "blocked", "done"];
+const contextActive = ["adopted", "active", "in_use", "in use"];
+const contextCandidate = ["candidate", "draft", "proposed"];
+const contextInactive = [...contextCandidate, "superseded", "revoked"];
+function verifyContext(records) {
+  const previous = new Map(), replacements = new Set();
+  for (const card of records) {
+    check(["path","purpose","version"].every(k => text(card[k])), "Invalid context record");
+    const triggers = typeof card.read_when === "string" ? [card.read_when] : card.read_when;
+    check(Array.isArray(triggers) && triggers.length > 0 && triggers.every(text) &&
+      new Set(triggers).size === triggers.length, "Invalid context triggers");
+    const status = typeof card.status === "string" ? card.status.toLowerCase() : card.status;
+    check(!Object.hasOwn(card,"status") || [...contextActive,...contextInactive].includes(status), "Invalid context status");
+    const refs = typeof card.supersedes === "string" ? [card.supersedes] : (Object.hasOwn(card,"supersedes") ? card.supersedes : []);
+    check(Array.isArray(refs) && refs.every(ref => typeof ref === "string" && previous.has(ref)) &&
+      new Set(refs).size === refs.length, "Invalid context supersession");
+    if (contextActive.includes(status)) {
+      const pending = [...refs], seen = new Set();
+      while (pending.length) {
+        const ref = pending.pop();
+        if (seen.has(ref)) continue;
+        seen.add(ref);
+        const prior = previous.get(ref);
+        if (contextCandidate.includes(prior.status)) pending.push(...prior.refs);
+        else if (contextActive.includes(prior.status)) check(refs.includes(ref), "Adoption must identify the proposed active predecessor");
+      }
+    }
+    if ([...contextActive,"superseded","revoked"].includes(status)) {
+      for (const ref of refs) {
+        check(!replacements.has(ref), "Conflicting context replacement; reconcile source");
+        replacements.add(ref);
+      }
+    }
+    previous.set(card.id,{status,refs});
+  }
+}
 const exactFields = (value, required, optional = []) =>
   obj(value) && required.every(k => Object.hasOwn(value, k)) &&
   Object.keys(value).every(k => required.includes(k) || optional.includes(k));
@@ -55,7 +90,10 @@ export function verifyState(state) {
     check(t.status === "in_progress" ? text(t.owner) && identifier(t.claim_id) : t.owner === "" && t.claim_id === "", "Invalid task claim");
     check(Array.isArray(t.depends_on) && new Set(t.depends_on).size === t.depends_on.length &&
       t.depends_on.every(d => tasks.has(d)), "Missing or duplicate dependency");
+    check(["blocker","receipt"].every(k => !Object.hasOwn(t,k) || typeof t[k] === "string"), "Invalid task blocker/receipt type");
     check(t.status !== "done" || text(t.receipt), "Done without receipt");
+    check(!["done","in_progress"].includes(t.status) || t.depends_on.every(d => tasks.get(d).status === "done"),
+      "Active or done task has unmet dependency");
     check(t.status === "blocked" ? text(t.blocker) : !t.blocker, "Invalid task blocker state");
   }
   // Iterative Kahn traversal: no stack overflow for a long dependency chain.
@@ -79,6 +117,7 @@ export function verifyState(state) {
   for (const h of state.handoffs) {
     check(tasks.has(h.task) && ["time","actor","event","next","authority"].every(k => text(h[k])), "Invalid handoff");
   }
+  verifyContext(state.context);
   return state;
 }
 
@@ -124,12 +163,12 @@ export function applyOperation(source, op) {
       texts("id","time","owner_words","scope","status");
       check(time(data.time) && ["proposed","adopted","declined","superseded"].includes(data.status), "Invalid decision time/status");
     } else {
-      fields(["id","path","purpose","read_when","version"],["trust","supersedes"]);
-      texts("id","path","purpose","read_when","version");
+      fields(["id","path","purpose","read_when","version"],["trust","status","supersedes"]);
+      texts("id","path","purpose","version");
     }
     const collection = kind === "decision" ? "decisions" : "context";
     check(identifier(data.id), "Invalid record ID");
-    if (Object.hasOwn(data,"supersedes")) check(s[collection].some(r => r.id === data.supersedes), "Unknown superseded record");
+    if (kind === "decision" && Object.hasOwn(data,"supersedes")) check(s[collection].some(r => r.id === data.supersedes), "Unknown superseded record");
     s[collection].push(data);
   } else {
     const t = tasks.get(op.task);

@@ -85,6 +85,7 @@ def verify_state(state):
 
 
 def apply_operation(state, op):
+    verify_state(state)
     require(isinstance(op, dict) and set(op) == OP_FIELDS, "Invalid operation fields")
     require(identifier(op["op_id"]) and string(op["actor"]) and timestamp(op["time"]), "Invalid operation ID/actor/time")
     require(isinstance(op["data"], dict), "Operation data must be an object")
@@ -117,11 +118,11 @@ def apply_operation(state, op):
             require(data["status"] in {"proposed", "adopted", "declined", "superseded"}, "Invalid decision status")
             collection = "decisions"
         else:
-            fields(("id", "path", "purpose", "read_when", "version"), ("trust", "supersedes"))
-            text_fields("id", "path", "purpose", "read_when", "version")
+            fields(("id", "path", "purpose", "read_when", "version"), ("trust", "status", "supersedes"))
+            text_fields("id", "path", "purpose", "version")
             collection = "context"
         require(identifier(data["id"]), "Invalid record ID")
-        if "supersedes" in data:
+        if kind == "decision" and "supersedes" in data:
             require(any(r["id"] == data["supersedes"] for r in result[collection]), "Unknown superseded record")
         result[collection].append(copy.deepcopy(data))
     else:

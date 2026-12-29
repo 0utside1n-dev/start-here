@@ -14,3 +14,5 @@
 | Collaboration | Manual fresh-context helper continuation and locally tested durable message/receipt ledger with independently invoked fresh-context helper acknowledgment and artifact review; reopened and restored receipts; no wake dispatch | Authenticated remote inbox, real cross-provider user sessions, real wake/no-wake transport |
 
 Connected synthetic tests do not imply external deployment, real-user adoption or permissions enforcement. A catalog entry can be useful guidance before its execution route is qualified. Verify supported host/version and current permissions on each actual use.
+
+The current contract correction includes local lifecycle/claim/dependency parity and typed Sheets migration checks. The new Sheets readiness formula and upgrade path have not been rerun on a connected workbook; the earlier connected receipt applies to the previous layout only.

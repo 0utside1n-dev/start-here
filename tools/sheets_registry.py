@@ -7,7 +7,7 @@ from pathlib import Path
 from workspace import verify_records
 
 COLLECTIONS = {
-    "Tasks": ("tasks", "id outcome done_when status owner receipt blocker next".split()),
+    "Tasks": ("tasks", "id outcome done_when status owner receipt blocker next claim_id".split()),
     "Handoff log": ("handoffs", "id task time actor event verified evidence open next authority".split()),
     "Decisions": ("decisions", "id time owner_words scope status".split()),
     "Context index": ("context", "id path purpose read_when version".split()),
@@ -16,6 +16,8 @@ HEADERS = {"START HERE": ["key", "value"], "Tasks": COLLECTIONS["Tasks"][1]+["ex
            "Dependencies": ["task", "prerequisite", "check"],
            **{k: v[1]+["extra_json"] for k,v in COLLECTIONS.items() if k!="Tasks"},
            "Ready": ["id", "readiness"]}
+LEGACY_TASK_FIELDS = COLLECTIONS["Tasks"][1][:-1]
+LEGACY_HEADERS = {**HEADERS, "Tasks": LEGACY_TASK_FIELDS+["extra_json"]}
 DERIVED = {"Dependencies": 2, "Ready": 0}
 ENTRY = {
     "session_start": "Read the current private working rules and Context index; confirm the task and authority.",
@@ -48,8 +50,14 @@ def source_rows(records, capacity):
             extras = {k:v for k,v in row.items() if k not in fields and not (key=="tasks" and k=="depends_on")}
             absent = [k for k in fields if k not in row]
             values = [row.get(k,"") for k in fields]
+            typed = {}
+            if key == "context" and isinstance(row.get("read_when"),list):
+                values[fields.index("read_when")] = encode(row["read_when"])
+                typed["read_when"] = "array"
             require(all(isinstance(v,str) for v in values), f"{tab}: source values must be text")
-            rows[tab].append(values+[encode({"extra":extras,"absent":absent})])
+            meta = {"extra":extras,"absent":absent}
+            if typed: meta["typed"] = typed
+            rows[tab].append(values+[encode(meta)])
             if key=="tasks":
                 deps = row["depends_on"]
                 require(len(deps)==len(set(deps)), "Duplicate dependency")
@@ -58,7 +66,7 @@ def source_rows(records, capacity):
     require(all(len(v)<=capacity+1 for v in rows.values()), "Capacity exceeded; do not truncate")
     return rows
 
-def formulas(capacity):
+def formulas(capacity, legacy=False):
     check_capacity(capacity)
     n = capacity+1
     a=f"Tasks!$A$2:$A${n}"
@@ -78,18 +86,19 @@ def formulas(capacity):
         out["Ready"][(r,1)]=f'=IF(Tasks!A{r}="","",Tasks!A{r})'
         out["Ready"][(r,2)]=(f'=IF(Tasks!A{r}="","",IF(OR(SUMPRODUCT(--EXACT({a},Tasks!A{r}))<>1,'
             f'Tasks!B{r}="",Tasks!C{r}=""),"invalid",IF(AND(EXACT(Tasks!D{r},"not_started"),'
-            f'Tasks!E{r}="",Tasks!G{r}="",SUMPRODUCT(--EXACT({da},Tasks!A{r}),--({dc}<>"done"))=0),'
+            f'Tasks!E{r}="",Tasks!G{r}="",' + ("" if legacy else f'Tasks!I{r}="",') +
+            f'SUMPRODUCT(--EXACT({da},Tasks!A{r}),--({dc}<>"done"))=0),'
             f'"ready","not_ready")))')
     return out
 
 def props(metadata):
     return {s["properties"]["title"]:s["properties"] for s in metadata["sheets"]}
 
-def check_layout(metadata, capacity):
+def check_layout(metadata, capacity, headers=HEADERS):
     check_capacity(capacity)
     p=props(metadata)
-    require(set(p)==set(HEADERS), "Unexpected tabs; preserve workbook and inspect")
-    for title,fields in HEADERS.items():
+    require(set(p)==set(headers), "Unexpected tabs; preserve workbook and inspect")
+    for title,fields in headers.items():
         grid=p[title]["gridProperties"]
         require(grid.get("rowCount")==capacity+1 and grid.get("columnCount")==len(fields) and grid.get("frozenRowCount")==1, "Grid mismatch")
     return p
@@ -155,10 +164,18 @@ def pad(row,width):
     require(len(row)<=width,"Unexpected extra columns")
     return list(row)+[""]*(width-len(row))
 
+def snapshot_headers(snapshot):
+    require("Tasks" in snapshot and snapshot["Tasks"], "Missing Tasks header")
+    if snapshot["Tasks"][0] == LEGACY_HEADERS["Tasks"]:
+        return LEGACY_HEADERS
+    require(snapshot["Tasks"][0] == HEADERS["Tasks"], "Tasks header mismatch")
+    return HEADERS
+
 def export(snapshot, capacity):
     check_capacity(capacity)
-    require(set(snapshot)==set(HEADERS),"Snapshot must include every tab")
-    for title,headers in HEADERS.items():
+    headers_map=snapshot_headers(snapshot)
+    require(set(snapshot)==set(headers_map),"Snapshot must include every tab")
+    for title,headers in headers_map.items():
         require(snapshot[title] and snapshot[title][0]==headers,"Header mismatch: "+title)
         require(len(snapshot[title])<=capacity+1,"Extra rows: "+title)
     start={}
@@ -172,6 +189,8 @@ def export(snapshot, capacity):
     require(isinstance(result,dict) and not set(result)&{"schema_version","workspace",*(v[0] for v in COLLECTIONS.values())},"Invalid extra metadata")
     result.update(schema_version=start["schema_version"],workspace=start["workspace"])
     for title,(key,fields) in COLLECTIONS.items():
+        if title=="Tasks" and headers_map is LEGACY_HEADERS:
+            fields=LEGACY_TASK_FIELDS
         result[key]=[]
         for raw in snapshot[title][1:]:
             row=pad(raw,len(fields)+1)
@@ -182,6 +201,12 @@ def export(snapshot, capacity):
             require(isinstance(extra["absent"],list) and set(extra["absent"])<=set(fields),"Invalid absent fields")
             obj=dict(extra["extra"])
             obj.update({k:v for k,v in zip(fields,row) if v or k not in extra["absent"]})
+            typed=extra.get("typed",{})
+            require(typed=={} or (key=="context" and typed=={"read_when":"array"} and "read_when" in obj)
+                    ,"Unsupported typed source field")
+            if typed:
+                obj["read_when"]=json.loads(obj["read_when"])
+                require(isinstance(obj["read_when"],list),"Typed read_when must be an array")
             if key=="tasks": obj["depends_on"]=[]
             result[key].append(obj)
     tasks={t["id"]:t for t in result["tasks"]}
@@ -195,19 +220,19 @@ def export(snapshot, capacity):
         deps.add((a,b)); tasks[a]["depends_on"].append(b)
         expected="done" if tasks[b]["status"]=="done" and tasks[b].get("receipt") else "waiting"
         require(status==expected,"Dependency formula readback mismatch")
-    verify_records(result)
+    readiness=verify_records(result)["ready"]
     # Check full derived grid, not just positive ready IDs.
     for i in range(1,capacity+1):
-        taskrow=pad(snapshot["Tasks"][i],len(HEADERS["Tasks"])) if i<len(snapshot["Tasks"]) else [""]*len(HEADERS["Tasks"])
+        taskrow=pad(snapshot["Tasks"][i],len(headers_map["Tasks"])) if i<len(snapshot["Tasks"]) else [""]*len(headers_map["Tasks"])
         actual=pad(snapshot["Ready"][i],2) if i<len(snapshot["Ready"]) else ["",""]
         t=tasks.get(taskrow[0])
-        expected=["",""] if t is None else [t["id"],"ready" if t["status"]=="not_started" and not t.get("owner") and not t.get("blocker") and all(tasks[d]["status"]=="done" for d in t["depends_on"]) else "not_ready"]
+        expected=["",""] if t is None else [t["id"],"ready" if t["id"] in readiness else "not_ready"]
         require(actual==expected,"Ready formula readback mismatch")
     source_rows(result,capacity)
     return result
 
 def verify_formula_snapshot(snapshot,capacity):
-    for title, cells in formulas(capacity).items():
+    for title, cells in formulas(capacity, legacy=snapshot_headers(snapshot) is LEGACY_HEADERS).items():
         require(title in snapshot,"Missing formula tab")
         for (r,c),formula in cells.items():
             require(len(snapshot[title])>=r and len(snapshot[title][r-1])>=c and snapshot[title][r-1][c-1]==formula,
@@ -218,8 +243,10 @@ def verify_formula_snapshot(snapshot,capacity):
 
 def verify_typed_grid(metadata, capacity, snapshot=None):
     """Accept bounded API Sheets.get grid data with userEnteredValue for every tab."""
-    check_layout(metadata,capacity)
-    expected=formulas(capacity)
+    header_map = snapshot_headers(snapshot) if snapshot is not None else (
+        LEGACY_HEADERS if props(metadata).get("Tasks",{}).get("gridProperties",{}).get("columnCount")==len(LEGACY_HEADERS["Tasks"]) else HEADERS)
+    check_layout(metadata,capacity,header_map)
+    expected=formulas(capacity,legacy=header_map is LEGACY_HEADERS)
     found=set()
     for sheet in metadata["sheets"]:
         title=sheet["properties"]["title"]
@@ -230,8 +257,8 @@ def verify_typed_grid(metadata, capacity, snapshot=None):
         require(len(data)<=capacity+1,"Unexpected grid rows")
         for r in range(1,capacity+2):
             row=data[r-1].get("values",[]) if r<=len(data) else []
-            require(len(row)<=len(HEADERS[title]),"Unexpected grid columns")
-            for c in range(1,len(HEADERS[title])+1):
+            require(len(row)<=len(header_map[title]),"Unexpected grid columns")
+            for c in range(1,len(header_map[title])+1):
                 cell=row[c-1] if c<=len(row) else {}
                 value=cell.get("userEnteredValue",{})
                 formula=expected.get(title,{}).get((r,c))

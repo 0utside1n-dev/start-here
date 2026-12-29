@@ -88,8 +88,9 @@ class WorkspaceTests(unittest.TestCase):
         data["tasks"][0].update(status="done",receipt="saved and reopened",owner="")
         self.assertEqual(w.session_plan(data,"T-002","fresh")["admission"],"ready_for_claim_review")
         data["tasks"][1]["owner"]="other"
-        self.assertEqual(w.session_plan(data,"T-002","fresh")["admission"],"ownership_conflict")
-        self.assertEqual(w.verify_records(data)["ready"],[])
+        with self.assertRaisesRegex(ValueError,"Residual owner or claim"):
+            w.session_plan(data,"T-002","fresh")
+        data["tasks"][1]["owner"]=""
         data["context"][0]["status"]="superseded"
         plan=w.session_plan(data,"T-002","fresh")
         self.assertEqual(plan["context_for_action"],[])
@@ -129,7 +130,7 @@ class WorkspaceTests(unittest.TestCase):
     def test_record_ready_and_validation(self):
         data = w.read_json(ROOT / "examples/event.json")
         self.assertEqual(w.verify_records(data)["ready"],[])
-        data["tasks"][0].update(status="done",receipt="synthetic proof")
+        data["tasks"][0].update(status="done",receipt="synthetic proof",owner="")
         self.assertEqual(w.verify_records(data)["ready"],["T-002"])
         data["tasks"][0]["receipt"] = ""
         with self.assertRaises(ValueError):

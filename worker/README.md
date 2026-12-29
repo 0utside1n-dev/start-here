@@ -25,7 +25,7 @@
   - It is for small workspaces and not a promise of scaling, real-time delivery or provider capacity.
   - Check current free limits and spending protections before any remote use; no cost assumptions.
 - JSON extra fields survive ordinary operations.
-  - The JavaScript reducer validates the shared schema and operations; it is not claimed byte-identical to Python; malformed timestamp and duplicate-key parsing can differ.
+  - The JavaScript reducer validates the shared schema (including task/dependency and append-only context lifecycle invariants) and operations; it is not claimed byte-identical to Python; malformed timestamp and duplicate-key parsing can differ.
   - Only send validated, unambiguous portable JSON.
   - Canonical identity uses sorted object keys and parsed JSON values, with a bounded nesting depth and safe integer range.
   - Initial import rejects active claims; release them at the previous authority.

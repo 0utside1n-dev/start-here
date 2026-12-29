@@ -12,7 +12,7 @@
 4. Open applicable current source; follow cited necessary constraints one level at a time.
 5. Separate core doctrine, provider binding, executable tool, skill wrapper, template, evidence.
 6. Load only operationally needed content; link evidence and large sources instead of preloading.
-7. Candidate/draft → lead only; revoked/superseded → do not rely.
+7. Candidate/draft/proposed or legacy missing status → lookup lead only; adopted/active → matching navigation; revoked/superseded → do not select. Append an explicit replacement or revocation with prior IDs; no silent reactivation or confusing navigation with consent.
 8. Disagreement → current canonical rule wins within owner scope; record conflict and meaning changes.
 
 ## Record

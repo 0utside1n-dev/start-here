@@ -56,6 +56,9 @@ python3 tools/sheets_registry.py export --capacity 100 --snapshot effective.json
 - Data: typed string values, never formula evaluation for user content.
   - Only the installer generates formulas.
   - Strings beginning with equals remain text.
+  - Context read_when arrays are JSON text with an explicit typed marker in extra_json; plain trigger strings remain strings. Status and supersedes retain their original types in extra_json.
+  - New Tasks layout carries claim_id in column I, extra_json in column J. Older nine-column workbooks are supported for checked export only (claim ID retained in legacy extra_json); their old Ready column does not inspect claim ID and must not be considered current qualification.
+  - For upgrade: freeze the existing writer, validate typed/formula/effective legacy export, back up, restore to a new workbook with the new layout, compare records and readiness, obtain separate cutover authorization. Keep the older workbook readable; do not overwrite headers or clear residual claims to make export pass.
 - Any validation failure stops installation/export; retain the original snapshot and diagnose. Never promote an invalid export.
 - Formula locale: the verified fixture used English US. For another locale, qualify the exact formulas and readback before use.
 - Manual/no-shell: [manual setup](../templates/sheets-manual.md). A generated row plan and formula map help agents with connectors that lack structural batchUpdate.
@@ -65,12 +68,12 @@ python3 tools/sheets_registry.py export --capacity 100 --snapshot effective.json
 ## Session workflow
 
 - Read START HERE, private working rules and relevant Context index entries; read task by stable ID, never assume row coordinates persist.
-- Check the current owner and dependency results; validate export before claim. A designated writer records session/owner and in_progress, then reads back.
+- Check the current owner and dependency results; validate export before claim. A designated writer records session/owner and in_progress (and claim ID if using one), then reads back.
   - If another writer or changed record appears, stop this mutation and coordinate.
 - Write only intended input cells after refreshing the row and verifying identity.
   - Preserve unknown metadata in extra_json; never overwrite formula columns.
   - Append handoff records; keep history and decisions.
-- On completion: save evidence, set status and receipt, read back. Leave next work discoverable.
+- On completion: save evidence, set status and receipt, clear the owner/claim only as part of verified release, read back. Leave next work discoverable.
 - On interrupted session: reopen the actual records; confirm active ownership or arrange deliberate release.
   - Never assume a stale timestamp alone transfers authority.
 - For backup/restore: freeze writes, export and validate; save privately with date and checksums; restore into a fresh workbook; compare all collections, IDs, extra fields, dependencies and derived status; independently reopen.
@@ -78,7 +81,7 @@ python3 tools/sheets_registry.py export --capacity 100 --snapshot effective.json
 
 ## Guarantees and limits
 
-- Ready depends on exact task IDs, complete prerequisites with receipts, no blocker and no owner.
+- Ready depends on exact task IDs, complete prerequisites with receipts, no blocker, no owner and no claim ID (new layout).
   - Invalid/missing/duplicate dependencies for the task prevent readiness; cycles, orphan rows and duplicate IDs require the full export validator.
   - Ready is **not** an atomic claim or a full integrity validator.
 - Formula ranges carry warning-only protections.

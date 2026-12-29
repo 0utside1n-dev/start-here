@@ -4,7 +4,7 @@
 
 | Module | Kind | Read when | Version |
 |---|---|---|---|
-| [Context discovery](../playbooks/context.md) | context | session_start, capability_change, tool_select | 0.2 |
+| [Context discovery](../playbooks/context.md) | context | session_start, capability_change, tool_select | 0.3 |
 | [Handoff](../playbooks/handoff.md) | playbook | session_start, checkpoint, finish, handoff | 0.2 |
 | [Decisions and authorization](../playbooks/decisions.md) | playbook | decision, connect, install, publish, spend, deploy, migrate | 0.2 |
 | [Save and verify](../playbooks/save-verify.md) | playbook | save, install, deploy, migrate, finish, claim | 0.2 |
@@ -13,7 +13,7 @@
 | [Recovery](../playbooks/recovery.md) | playbook | install, deploy, migrate, revoke, recover | 0.2 |
 | [Claims and collaboration](../playbooks/claims.md) | playbook | claim, handoff, collaborate | 0.2 |
 | [Optional handoff skill wrapper](../skills/handoff/SKILL.md) | skill | skill_handoff | 0.1 |
-| [Local planner and generator](../tools/README.md) | tool | generate, diagnose | 0.1 |
+| [Local planner and generator](../tools/README.md) | tool | generate, diagnose | 0.2 |
 | [Google route outline](../recipes/sheets.md) | connector | connect | 0.1 |
 | [Optional package discovery and vetting](../playbooks/tool-discovery.md) | plugin | plugin_select | 0.2 |
 | [Worker interface and source candidate](../recipes/worker.md) | runtime | deploy, connect, claim | 0.1 |
@@ -22,12 +22,12 @@
 | [Drive route](../recipes/sheets.md) | connector | connect, tool_select, revoke | 0.1 |
 | [Sheets route](../recipes/sheets.md) | connector | connect, tool_select, revoke | 0.1 |
 | [Git event registry and staged operations](../recipes/repo-registry.md) | workflow | session_start, claim, handoff, save, finish, migrate, recover, collaborate, install | 0.1 |
-| [Git registry operation contract and SQLite view](../docs/git-registry.md) | tool | generate, diagnose, claim, save, recover | 0.1 |
-| [Sheets registry install, export and restore](../docs/sheets-registry.md) | workflow | session_start, install, claim, handoff, save, finish, migrate, recover, generate, diagnose | 0.1 |
+| [Git registry operation contract and SQLite view](../docs/git-registry.md) | tool | generate, diagnose, claim, save, recover | 0.2 |
+| [Sheets registry install, export and restore](../docs/sheets-registry.md) | workflow | session_start, install, claim, handoff, save, finish, migrate, recover, generate, diagnose | 0.2 |
 | [Provider adapters and manual continuation](../recipes/providers.md) | workflow | session_start, capability_change, tool_select, install, handoff | 0.1 |
 | [Trusted Git-data publication through connector](../docs/github-connected-registry.md) | workflow | install, claim, save, recover, diagnose | 0.1 |
 | [Trusted-local inbox and receipt ledger](../docs/local-inbox.md) | tool | collaborate, handoff, install, recover, diagnose | 0.1 |
-| [Local Worker and D1 source candidate](../worker/README.md) | runtime | install, deploy, claim, save, recover, diagnose, migrate | 0.1 |
+| [Local Worker and D1 source candidate](../worker/README.md) | runtime | install, deploy, claim, save, recover, diagnose, migrate | 0.2 |
 | [Session admission, work and closure](../playbooks/session-lifecycle.md) | playbook | session_start, claim, checkpoint, finish, recover | 0.2 |
 | [Task design and decomposition](../playbooks/task-design.md) | playbook | task_design, decision, collaborate | 0.2 |
 | [Context module lifecycle](../playbooks/module-lifecycle.md) | playbook | capability_change, module_change, install, revoke | 0.2 |

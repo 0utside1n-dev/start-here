@@ -110,6 +110,53 @@ def plan(target, action, profile=None, root=ROOT):
             "authority": "Recorded observations are not permissions or current access. Check actual action, target, scope and applicable safeguards.",
             "mutation": "none"}
 
+CONTEXT_ACTIVE = {"adopted", "active", "in_use", "in use"}
+CONTEXT_CANDIDATE = {"candidate", "draft", "proposed"}
+CONTEXT_INACTIVE = CONTEXT_CANDIDATE | {"superseded", "revoked"}
+CONTEXT_REPLACES = CONTEXT_ACTIVE | {"superseded", "revoked"}
+
+def context_lifecycle(records):
+    """Validate explicit append-only lifecycle; missing status is legacy lookup-only."""
+    previous, replacements = {}, {}
+    for card in records:
+        cid = card["id"]
+        if not all(isinstance(card.get(k), str) and card[k].strip() for k in ("path", "purpose", "version")):
+            raise ValueError(f"Invalid context record {cid}")
+        trigger = card.get("read_when")
+        triggers = [trigger] if isinstance(trigger, str) else trigger
+        if not isinstance(triggers, list) or not triggers or not all(isinstance(t, str) and t.strip() for t in triggers):
+            raise ValueError(f"Invalid context triggers {cid}")
+        if len(set(triggers)) != len(triggers):
+            raise ValueError(f"Duplicate context trigger {cid}")
+        status = card.get("status")
+        if isinstance(status, str): status = status.lower()
+        if "status" in card and (not isinstance(status, str) or status not in CONTEXT_ACTIVE | CONTEXT_INACTIVE):
+            raise ValueError(f"Invalid context status {cid}")
+        refs = card.get("supersedes", [])
+        refs = [refs] if isinstance(refs, str) else refs
+        if not isinstance(refs, list) or not all(isinstance(ref, str) and ref in previous for ref in refs) or len(set(refs)) != len(refs):
+            raise ValueError(f"Invalid context supersession {cid}")
+        if status in CONTEXT_ACTIVE:
+            # Adopting a proposed replacement cannot leave its intended predecessor active
+            # or quietly resurrect a candidate based on a retired version.
+            pending, seen = list(refs), set()
+            while pending:
+                ref = pending.pop()
+                if ref in seen: continue
+                seen.add(ref)
+                prior_status, prior_refs = previous[ref]
+                if prior_status in CONTEXT_CANDIDATE:
+                    pending.extend(prior_refs)
+                elif prior_status in CONTEXT_ACTIVE and ref not in refs:
+                    raise ValueError(f"Adoption must identify the proposed active predecessor {ref}")
+        if status in CONTEXT_REPLACES:
+            for ref in refs:
+                if ref in replacements:
+                    raise ValueError(f"Conflicting context replacement {ref}; reconcile source")
+                replacements[ref] = cid
+        previous[cid] = (status, refs)
+    return replacements
+
 def verify_records(data):
     if data.get("schema_version") != "0.1":
         raise ValueError("Unsupported record version")
@@ -125,14 +172,32 @@ def verify_records(data):
     for i, t in tasks.items():
         if not t.get("outcome") or not t.get("done_when") or t["status"] not in STATUSES:
             raise ValueError(f"Invalid task {i}")
-        if t["status"] == "done" and not t.get("receipt"):
+        if not isinstance(t["depends_on"], list) or not all(isinstance(d, str) for d in t["depends_on"]) or len(set(t["depends_on"])) != len(t["depends_on"]):
+            raise ValueError(f"Invalid or duplicate dependency {i}")
+        if t["status"] == "done" and not (isinstance(t.get("receipt"), str) and t["receipt"].strip()):
             raise ValueError(f"Done without receipt {i}")
-        if t["status"] == "blocked" and not t.get("blocker"):
-            raise ValueError(f"Blocked without cause {i}")
+        if t["status"] == "blocked":
+            if not isinstance(t.get("blocker"), str) or not t["blocker"].strip():
+                raise ValueError(f"Blocked without cause {i}")
+        elif t.get("blocker"):
+            raise ValueError(f"Unexpected blocker {i}")
+        for field in ("owner", "claim_id", "blocker", "receipt"):
+            if field in t and not isinstance(t[field], str):
+                raise ValueError(f"Invalid task {field} {i}")
+        if t["status"] == "in_progress":
+            # Manual/legacy records can be owned without a transactional claim ID.
+            if not isinstance(t.get("owner"), str) or not t["owner"].strip():
+                raise ValueError(f"In progress without owner {i}")
+        elif t.get("owner") or t.get("claim_id"):
+            raise ValueError(f"Residual owner or claim {i}; reconcile source")
         dependencies(i, graph)
+    for i, t in tasks.items():
+        if t["status"] in {"done", "in_progress"} and any(tasks[d]["status"] != "done" for d in t["depends_on"]):
+            raise ValueError(f"Active or done task has unmet dependency {i}")
     for handoff in data["handoffs"]:
         if handoff["task"] not in tasks or not all(handoff.get(k) for k in ("time", "actor", "event", "next", "authority")):
             raise ValueError(f"Invalid handoff {handoff['id']}")
+    context_lifecycle(data["context"])
     ready = [i for i, t in tasks.items() if t["status"] == "not_started" and not t.get("blocker") and not t.get("owner") and not t.get("claim_id")
              and all(tasks[d]["status"] == "done" for d in t["depends_on"])]
     return {"records": {k: len(data[k]) for k in ("tasks", "handoffs", "decisions", "context")}, "ready": ready}
@@ -213,33 +278,22 @@ def session_plan(data, task_id, actor, action="session_start", index_path=None):
     manual_context = []
     inactive_context = []
     context_conflicts = []
-    positions = {c["id"]: i for i,c in enumerate(data["context"])}
-    superseded = {}
-    for i,c in enumerate(data["context"]):
-        if str(c.get("status","")).lower() not in {"adopted","active","in_use","in use"}:
-            continue
-        refs = c.get("supersedes", [])
-        refs = [refs] if isinstance(refs,str) else refs
-        if not isinstance(refs,list) or any(not isinstance(ref,str) or ref not in positions or positions[ref] >= i for ref in refs):
-            context_conflicts.append({"id":c["id"],"reason":"invalid supersession reference; review current authority"})
-            continue
-        for ref in refs:
-            if ref in superseded and superseded[ref] != c["id"]:
-                context_conflicts.append({"id":ref,"reason":"multiple direct adopted replacements; reconcile current source"})
-            superseded[ref] = c["id"]
+    superseded = context_lifecycle(data["context"])
     for c in data["context"]:
         if c["id"] in superseded:
-            inactive_context.append({"id":c["id"],"status":"superseded","replacement":superseded[c["id"]]})
+            inactive_context.append({"id":c["id"], "status":"superseded", "replacement":superseded[c["id"]]})
             continue
-        if str(c.get("status", "")).lower() in {"revoked", "superseded"}:
+        status = c.get("status", "").lower()
+        if status in CONTEXT_INACTIVE:
             inactive_context.append({"id":c["id"], "status":c["status"]})
             continue
         triggers = c.get("read_when")
         triggers = [triggers] if isinstance(triggers, str) else triggers
-        if isinstance(triggers, list) and action in triggers:
+        if status in CONTEXT_ACTIVE and action in triggers:
             relevant_context.append(c)
         else:
-            manual_context.append({"id": c["id"], "purpose": c.get("purpose"), "read_when": c.get("read_when")})
+            manual_context.append({"id": c["id"], "purpose": c.get("purpose"), "read_when": c.get("read_when"),
+                                   "status": c.get("status", "legacy_unknown")})
     return {"task": task, "actor_label": actor, "admission": state, "pending_dependencies": pending,
             "other_ready_tasks": [t for t in verified["ready"] if t != task_id and not tasks[t].get("owner") and not tasks[t].get("claim_id")],
             "handoffs": [h for h in data["handoffs"] if h["task"] == task_id],
