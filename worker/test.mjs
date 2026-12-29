@@ -180,8 +180,22 @@ test("HTTP identity, task scope, retry and receipts: "+label,{skip:Binding===Loc
   assert.equal((await call("writer-two","/v1/operations",late)).status,409);
   assert.equal((await call("writer-three","/v1/operations",claim("T-3","new-claim","writer-three",2))).status,201);
   assert.equal((await call("writer-two","/v1/operations",{...late,expected_revision:3})).status,409);
+  // Opt-in concern uses the existing progress permission, exact task scope and active holder.
+  const concern={id:"Q-hours",concern:"Q-hours",prior:"",transition:"opened",issue:"Synthetic hours missing",evidence:"Synthetic listing",responsible:"writer-three",next:"Confirm hours"};
+  const concernOp=operation("progress","T-3",3,"new-claim",{handoff:{...recoveryOp.data.handoff,id:"H-concern"},concern},"concern-open","writer-three");
+  assert.equal((await call("reader","/v1/operations",{...concernOp,actor:"reader"})).status,403);
+  assert.equal((await call("writer-one","/v1/operations",{...concernOp,actor:"writer-one"})).status,403);
+  assert.equal((await call("writer-two","/v1/operations",{...concernOp,actor:"writer-two"})).status,409);
+  assert.equal((await call("writer-three","/v1/operations",concernOp)).status,201);
+  assert.equal((await call("writer-three","/v1/operations",concernOp)).status,200);
+  const concernResolve=operation("progress","T-3",4,"new-claim",{handoff:{...recoveryOp.data.handoff,id:"H-concern-resolve"},concern:{...concern,id:"Q-hours-resolved",prior:concern.id,transition:"resolved",evidence:"Fictional hours confirmed"}},"concern-resolve","writer-three");
+  assert.equal((await call("writer-three","/v1/operations",{...concernResolve,data:{...concernResolve.data,concern:{...concernResolve.data.concern,prior:"stale"}}})).status,400);
+  assert.equal((await call("writer-three","/v1/operations",concernResolve)).status,201);
   const last=await call("reader","/v1/export");
   assert.equal(last.result.state.tasks.length,3);
+  assert.equal(last.result.state.concern_events_v1.length,2);
+  assert.equal(last.result.state.concern_events_v1.at(-1).transition,"resolved");
+  assert.equal(last.result.state.tasks.find(t=>t.id==="T-3").status,"in_progress");
   const events=[];
   for(let seq=0;seq<=last.result.sequence;seq++){
     const event=await call("reader","/v1/event?sequence="+seq);

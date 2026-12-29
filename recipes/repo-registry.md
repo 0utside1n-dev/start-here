@@ -25,6 +25,7 @@
 2. Stage one JSON operation outside the tracked tree.
    - Use [the example](../examples/operation.json) and [operation contract](../docs/git-registry.md).
    - Set a stable unique operation ID.
+   - Optional concern: use the version-matched [progress specimen](../examples/concern-progress.json); never add it on an older writer.
    - Use the actual task revision and claim ID; a claim is effective only after successful publication/readback.
    - Do not do overlapping work on an unverified claim.
 3. Preview against current records; publish through the helper or a trusted authorized equivalent. A publisher fetches canonical HEAD, validates and builds a commit on that exact head, then attempts a non-force ref update.

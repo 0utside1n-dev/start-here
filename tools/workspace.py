@@ -355,6 +355,51 @@ def context_lifecycle(records):
         previous[cid] = (status, refs)
     return replacements
 
+CONCERN_FIELDS = {"id", "concern", "prior", "task", "actor", "time", "transition",
+                  "issue", "evidence", "responsible", "next"}
+CONCERN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}")
+CONCERN_TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})")
+
+
+def concern_lifecycle(records, task_ids, occupied):
+    """Optional append-only evidence, not an approval, task state or scheduler."""
+    if not isinstance(records, list):
+        raise ValueError("Concern events must be an array")
+    current, ids = {}, set(occupied)
+    for e in records:
+        if (not isinstance(e, dict) or set(e) != CONCERN_FIELDS or
+                not all(isinstance(e[k], str) and e[k].strip() for k in CONCERN_FIELDS - {"prior"}) or
+                not isinstance(e["prior"], str) or
+                not CONCERN_ID.fullmatch(e["id"]) or not CONCERN_ID.fullmatch(e["concern"]) or
+                e["id"] in ids or e["task"] not in task_ids or not CONCERN_TIME.fullmatch(e["time"])):
+            raise ValueError("Invalid concern event or duplicate ID")
+        # Do not infer chronology from the clock; the append chain is the order.
+        try:
+            offset = e["time"][-5:] if not e["time"].endswith("Z") else "00:00"
+            if (int(offset[:2]) > 23 or int(offset[-2:]) > 59 or
+                    datetime.fromisoformat(e["time"].replace("Z", "+00:00")).tzinfo is None):
+                raise ValueError("Missing time offset")
+        except ValueError:
+            raise ValueError("Invalid concern event time") from None
+        prior = current.get(e["concern"])
+        if e["transition"] == "opened":
+            if prior is not None or e["concern"] != e["id"] or e["prior"] != "":
+                raise ValueError("Concern opening must establish a new stable ID")
+            status = "open"
+        else:
+            if prior is None or e["prior"] != prior["last_event"] or e["task"] != prior["task"]:
+                raise ValueError("Concern transition has stale, missing or different-task predecessor")
+            allowed = {"open": {"updated", "resolved"}, "resolved": {"reopened"}}[prior["status"]]
+            if e["transition"] not in allowed:
+                raise ValueError("Invalid concern transition")
+            status = "resolved" if e["transition"] == "resolved" else "open"
+        ids.add(e["id"])
+        current[e["concern"]] = {"concern": e["concern"], "task": e["task"], "last_event": e["id"],
+                                 "status": status, "issue": e["issue"], "evidence": e["evidence"],
+                                 "actor": e["actor"], "time": e["time"], "responsible": e["responsible"], "next": e["next"]}
+    return list(current.values())
+
+
 def verify_records(data):
     if data.get("schema_version") != "0.1":
         raise ValueError("Unsupported record version")
@@ -396,9 +441,13 @@ def verify_records(data):
         if handoff["task"] not in tasks or not all(handoff.get(k) for k in ("time", "actor", "event", "next", "authority")):
             raise ValueError(f"Invalid handoff {handoff['id']}")
     context_lifecycle(data["context"])
+    concerns = concern_lifecycle(data["concern_events_v1"], tasks, all_ids) if "concern_events_v1" in data else None
     ready = [i for i, t in tasks.items() if t["status"] == "not_started" and not t.get("blocker") and not t.get("owner") and not t.get("claim_id")
              and all(tasks[d]["status"] == "done" for d in t["depends_on"])]
-    return {"records": {k: len(data[k]) for k in ("tasks", "handoffs", "decisions", "context")}, "ready": ready}
+    result = {"records": {k: len(data[k]) for k in ("tasks", "handoffs", "decisions", "context")}, "ready": ready}
+    if concerns is not None:
+        result["concerns"] = concerns
+    return result
 
 
 MIGRATION_BACKENDS = {"manual", "files", "git", "sheets", "worker"}
@@ -542,6 +591,8 @@ def bundle_source_paths(caps, mods, chosen, root=ROOT):
         paths.add("examples/research-evidence.json")
     if tuple(map(int, version.split("."))) >= (0, 14):
         paths.update(("catalog/sources.json", "docs/release-sources.md"))
+    if tuple(map(int, version.split("."))) >= (0, 15):
+        paths.add("examples/concern-progress.json")
     paths.update(c["recipe"] for c in caps.values())
     paths.update(m["path"] for m in mods.values())
     for cid in chosen:
@@ -916,6 +967,7 @@ def session_plan(data, task_id, actor, action="session_start", index_path=None):
     return {"task": task, "actor_label": actor, "admission": state, "pending_dependencies": pending,
             "other_ready_tasks": [t for t in verified["ready"] if t != task_id and not tasks[t].get("owner") and not tasks[t].get("claim_id")],
             "handoffs": [h for h in data["handoffs"] if h["task"] == task_id],
+            **({"concerns": [c for c in verified["concerns"] if c["task"] == task_id]} if "concerns" in verified else {}),
             "dependency_receipts": [{"id": d,"status": tasks[d]["status"],"receipt": tasks[d].get("receipt")} for d in task["depends_on"]],
             "dependency_handoffs": [h for h in data["handoffs"] if h["task"] in task["depends_on"]],
             "decision_review": decisions, "decision_scope_lookup": decision_lookup, "context_for_action": relevant_context,

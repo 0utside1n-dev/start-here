@@ -162,12 +162,12 @@
 
 ## G12 — Optional operational records
 
-- State: **open**
+- State: **partial**
 - Capabilities: `workspace.core`
-- Observed: Core tasks/handoffs/decisions/context are implemented; optional ideas, concerns, approval and schedule extensions remain design only.
-- Evidence / lead: [records.md](docs/records.md)
-- Remaining: Typed optional records and transitions across selected backend exports; opt-in authority.
-- Next proof: Implement one useful extension without imposing it on the minimal route; check round-trip and denied scope.
+- Observed: Opt-in typed concern events use existing claimed progress, preserve append-only lifecycle, and project current task concerns. Local Git replay, Sheets extra JSON round-trip and Worker role-scoped HTTP/SQLite checks preserve evidence without a new task store.
+- Evidence / lead: [records.md](docs/records.md) · [concern-progress.json](examples/concern-progress.json)
+- Remaining: Ideas, schedules, approval requests and review journal remain candidate designs; native connected concern persistence and ordinary adopter use unverified. No automatic approval or scheduling.
+- Next proof: Use a selected real private workflow only with existing scoped authority; qualify another extension only when a concrete need warrants it.
 - Related: [G19](#g19)
 - Owner: kit maintainer/contributor; actual user grants remain separate
 - Reopen when: Relevant source, capability, scope, version or observed result changes
@@ -192,7 +192,7 @@
 
 - State: **partial**
 - Capabilities: `workspace.core`
-- Observed: Public web retrieval opened the repository, identified its public visibility and followed the default-branch standalone guide. Offline bundles and connected exact-tree release readbacks are separate evidence.
+- Observed: Public web retrieval opened the repository, identified its public visibility and followed the default-branch standalone guide. Offline bundles and connected exact-tree release readbacks are separate evidence. The preceding exact v0.14 pin opened in a signed-in browser; the anonymous web route could not retrieve that exact pin. This is not signed-out evidence.
 - Evidence / lead: [README.md](README.md) · [START-HERE.md](START-HERE.md) · [STATUS.md](STATUS.md) · [start-here](https://github.com/0utside1n-dev/start-here) · [START-HERE.md](https://github.com/0utside1n-dev/start-here/blob/main/START-HERE.md) · [14](https://github.com/0utside1n-dev/start-here/pull/14)
 - Remaining: Independent ordinary chat reader from the public link, anonymous retrieval of an exact immutable distribution, and completion of its minimal exercise. The public web retrieval could not open the exact pinned guide URL.
 - Next proof: Verify an immutable public reference without credentials; complete the minimal exercise in a fresh ordinary chat without private project context.

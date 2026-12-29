@@ -130,3 +130,5 @@ Use exact privately observed source/target references and revisions; the example
 - `python tools/workspace.py sources` — exact declared source map and file digests; verified installed bundles report their selected subset.
 - `python tools/workspace.py sources --privacy --private-terms /path/outside/checkout/terms.txt` — optional local literal terms plus generic pattern screen; never print matched values.
 - See [source rights and release checks](../docs/release-sources.md). This is read-only, not an authority or operating prerequisite.
+
+- Optional concern records: `verify` projects the current concern chain; `session` returns only concerns for the selected task. See [portable contract](../docs/records.md) and [synthetic progress example](../examples/concern-progress.json). No new store or consumer prerequisite.

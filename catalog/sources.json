@@ -77,6 +77,7 @@
       "disposition": "include-original-generic",
       "qualification": "Local schema checks; no real account data or authority",
       "paths": [
+        "examples/concern-progress.json",
         "examples/event.json",
         "examples/first-handoff.md",
         "examples/operation.json",
@@ -167,6 +168,7 @@
       "qualification": "Local tests; not connected runtime proof",
       "paths": [
         "tests/test_bundle_lifecycle.py",
+        "tests/test_concern_records.py",
         "tests/test_context_contract.py",
         "tests/test_evidence.py",
         "tests/test_inbox.py",
