@@ -373,7 +373,7 @@
       ],
       "outcome": "Actual provider continuation routes",
       "state": "partial",
-      "observed": "Native Library versions 0\u20133, two independently invoked fresh-context helpers and designated writer readback; connected synthetic Sheets/Git and optional Composio evidence.",
+      "observed": "Native Library versions 0–3, two independently invoked fresh-context helpers and designated writer readback; connected synthetic Sheets/Git and optional Composio evidence.",
       "evidence": [
         {
           "kind": "kit-path",
@@ -404,7 +404,7 @@
       ],
       "outcome": "Public link and pinned release entry",
       "state": "partial",
-      "observed": "Public web retrieval opened the repository, identified its public visibility and followed the default-branch standalone guide. Offline bundles and connected exact-tree release readbacks are separate evidence. The preceding exact v0.14 pin opened in a signed-in browser; the anonymous web route could not retrieve that exact pin. This is not signed-out evidence.",
+      "observed": "Public repository and default guide retrieved; fresh signed-out browser opened exact pinned guide and ZIP page at v0.18. Anonymous raw download returned all 34,449 bytes and matching SHA-256. Exact connected tree readback is separate evidence.",
       "evidence": [
         {
           "kind": "kit-path",
@@ -429,10 +429,18 @@
         {
           "kind": "public-release",
           "locator": "https://github.com/0utside1n-dev/start-here/pull/14"
+        },
+        {
+          "kind": "public-source",
+          "locator": "https://github.com/0utside1n-dev/start-here/blob/3fa9eed4c5e15aa63fddc9965018e4ed6ca9cc21/START-HERE.md"
+        },
+        {
+          "kind": "public-source",
+          "locator": "https://github.com/0utside1n-dev/start-here/blob/3fa9eed4c5e15aa63fddc9965018e4ed6ca9cc21/worker/start-here-worker-0.2.1.zip"
         }
       ],
-      "remaining": "Independent ordinary chat reader from the public link, anonymous retrieval of an exact immutable distribution, and completion of its minimal exercise. The public web retrieval could not open the exact pinned guide URL.",
-      "next_proof": "Verify an immutable public reference without credentials; complete the minimal exercise in a fresh ordinary chat without private project context.",
+      "remaining": "Independent ordinary chat reader from public link completing its minimal exercise and real-user adoption.",
+      "next_proof": "Complete the minimal exercise in a fresh ordinary chat without private project context; reuse verified anonymous exact distribution evidence.",
       "related": [
         "G03",
         "G07"
@@ -450,7 +458,7 @@
       ],
       "outcome": "Authenticated Worker installation or adoption",
       "state": "partial",
-      "observed": "Local Worker/D1-shaped HTTP scope and real SQLite tests plus recovery; direct plan independent of Sheets/Git.",
+      "observed": "Prebuilt package 0.2.1 deployed to actual isolated Workers/D1: bearer role denial, competing claims, retry, persisted progress, exact four-event restore and fresh-session readback, revocation and cleanup verified.",
       "evidence": [
         {
           "kind": "kit-path",
@@ -459,10 +467,18 @@
         {
           "kind": "public-source",
           "locator": "https://github.com/0utside1n-dev/start-here/blob/096fc8fd6f2c1e0bfa147d73062aeda100a32405/worker/test.mjs"
+        },
+        {
+          "kind": "public-release",
+          "locator": "https://github.com/0utside1n-dev/start-here/pull/21"
+        },
+        {
+          "kind": "kit-path",
+          "locator": "STATUS.md"
         }
       ],
-      "remaining": "Actual isolated remote gateway, separate scoped identities, role denial, deployment/adoption and restore.",
-      "next_proof": "With explicit applicable owner grant and zero-spend route, verify real effect and restore in selected isolated target.",
+      "remaining": "Independent recipient installation or existing-service adoption, independent actors/provider hosts, production private gateway and owner approval interface.",
+      "next_proof": "Use exact public package in a genuinely independent authorized recipient environment, or an existing compatible service, without duplicating already verified synthetic managed-runtime checks.",
       "related": [
         "G06",
         "G19"
@@ -584,7 +600,7 @@
       ],
       "outcome": "Whole authoritative migration and operational restore",
       "state": "partial",
-      "observed": "Offline Git archival restore, typed mappings, local Worker/SQLite and isolated connected Sheets migration comparison.",
+      "observed": "Offline Git archival restore, typed mappings, local Worker/SQLite and isolated connected Sheets migration comparison. Actual managed D1 immutable event-row restoration and authenticated fresh-session comparison also verified.",
       "evidence": [
         {
           "kind": "public-source",
@@ -597,9 +613,13 @@
         {
           "kind": "public-release",
           "locator": "https://github.com/0utside1n-dev/start-here/pull/11"
+        },
+        {
+          "kind": "kit-path",
+          "locator": "STATUS.md"
         }
       ],
-      "remaining": "Actual remote selected backend cutover, single writer, permission, rollback and current independent consumer.",
+      "remaining": "Actual authoritative source freeze/cutover, single writer, permission, rollback and current independent consumer; provider archival dump/import not exercised.",
       "next_proof": "Select only true needed backends; verify source freeze, archive/target readback, reversible adoption and stale writer denial.",
       "related": [
         "G02",

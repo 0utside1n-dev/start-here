@@ -119,7 +119,9 @@ class WorkspaceTests(unittest.TestCase):
             p = w.plan(target, "deploy")
             self.assertNotIn("repo.github", p["required_order"])
             self.assertNotIn("registry.sheets", p["required_order"])
-            self.assertEqual(p["package_status"], "local-candidate" if target.endswith(".install") else "candidate")
+            self.assertEqual(p["package_status"], "remote-synthetic-tested" if target.endswith(".install") else "candidate")
+            self.assertEqual(p["matched_receipts"], [])
+            self.assertIn(target, p["unverified_or_missing"])
             self.assertIn("playbooks/decisions.md", p["read_for_action"])
         self.assertNotIn("cloudflare.deploy", w.plan("registry.worker.adopt","claim")["required_order"])
 
