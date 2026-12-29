@@ -27,7 +27,7 @@
 |---|---|---|
 | create | new task ID / null / null | outcome, done_when, next, depends_on (existing task IDs) |
 | claim | available task ID / current integer / null | empty object; prerequisites must be done |
-| progress | active task ID / current integer / verified claim ID | handoff |
+| progress | active task ID / current integer / verified claim ID | handoff; optional concern (0.15+, exact current claim, see [portable extension](records.md)) |
 | complete | active task ID / current integer / verified claim ID | handoff, with nonempty evidence; releases claim |
 | release | active task ID / current integer / verified claim ID | handoff; returns task to not_started |
 | recover_claim | active task ID / current integer / exact old claim ID | decision_id, handoff; release to not_started |
@@ -52,7 +52,7 @@
 - The result releases rather than transfers the claim, increments revision and appends a handoff recording the actual recovery actor, prior holder, old claim, exact decision and revision. Old claim mutations fail; a new claim must follow normal admission. This is not credential revocation: separately revoke and verify denial if the previous actor must be barred from future claims.
 - Retain the decision, recovery event and resulting receipt. The adapter validates binding and append/replay, not owner identity, consent or the accuracy of supplied evidence. Existing event-format 0.1 readers need updated reducer support before replaying a recovery event.
 
-- SQLite tables: records (all JSON), tasks, dependencies, operations, metadata; ready view filters completed dependencies.
+- SQLite tables: records (all core and selected typed concern JSON records, not arbitrary top-level metadata), tasks, dependencies, operations, metadata; ready view filters completed dependencies.
   - Projection verifies integrity, tip and record payload readback.
   - Never commit the SQLite file; rebuild into a new path. A normal chat can resume from the JSON export plus relevant evidence and scope.
   - For isolated migration, compare archived/replayed source and candidate readback with the [recovery playbook](../playbooks/recovery.md); no automatic live import.

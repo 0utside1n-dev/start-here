@@ -55,9 +55,26 @@
 - Claim/authorization: backend-specific enforcement; actor label and decision text alone do not authenticate a person.
 - Optional higher-complexity record sets: ideas, concerns, schedules, approval requests, findings and review journal.
   - Ideas: owner suggestion, not committed work.
-  - Concerns: specific risk/conflict, affected action, evidence and accountable resolution.
+  - Concerns: optional typed append-only events; see the implemented extension below.
   - Schedules: exact trigger, cadence, action scope, enabled state, last receipt, stop/expiry.
   - Approval requests: exact action/target/conditions, owner response and effect; not a grant until verified.
   - Findings: one checkable claim, source class, exact locator/version, evidence, disposition.
   - Review journal: exact revision/claim, checks, accepted/rejected finding and reason.
-  - Status: design extensions; optional; not dedicated implemented tables in current adapters. Preserve through linked private artifacts or supported optional fields; do not infer scheduling/approval enforcement.
+  - Status: concerns implemented in selected local routes; the other record sets remain design extensions or separate research evidence packets. No dedicated tables or automated scheduling/approval enforcement. Preserve unsupported extensions through linked private artifacts or supported optional fields.
+
+
+## Optional concern events — independently selectable
+
+- Purpose: retain a specific risk, affected task, evidence, responsible actor and next step without a separate task tracker.
+- Contract: optional top-level `concern_events_v1` list. Omit it entirely when not needed. Each event has a unique record ID, stable concern ID, previous event ID, task, actor, ISO timestamp, transition, issue, evidence, responsible and next.
+- Transitions:
+  - `opened`: concern ID equals event ID, prior is empty.
+  - `updated` / `resolved`: prior is the current event ID of an open concern; same task.
+  - `reopened`: prior is the current resolved event; same task.
+  - Append only; no forward, stale, cross-task, duplicate or invalid transition. Each event carries current evidence and next action. The validator checks structure, not factual resolution.
+- Ordinary/manual or Sheets: designated writer retains the list in the one private master; reopen the saved revision. The current Sheets extra JSON metadata supports exact round-trip; no dedicated concern tab or concurrent claim enforcement.
+- Git/Worker: use the existing claimed task's `progress` operation, optional `concern` object. The reducer derives actor, time and task from the validated operation; the same revision, claim and backend role checks apply. No concern object accepted on completion, release, administrative decision or other operation.
+  - [Concrete fictional operation](../examples/concern-progress.json); inspect actual claim and revision rather than replaying sample IDs.
+  - Consumer view: the optional local `verify` result projects all current concerns, and `session` lists only those linked to the requested task. These are evidence/navigation, not a block, completion, owner decision or grant.
+- Compatibility: readers/replayers must support 0.15 before the first concern-bearing Git or Worker event. Older readers may preserve optional snapshot fields without validating them, and older event reducers reject the new progress field. Preserve source history; do not downgrade an active writer or replay advanced history with an old reducer. Reconcile/export and verify before changing writer.
+- Qualification: local Git append/replay, Sheets typed export and Worker reducer/HTTP tests; no connected concern write, remote deployment or new authorization. Never use an open concern as an automatic task gate; use the existing task blocker only when justified and authorized.

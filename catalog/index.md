@@ -16,16 +16,16 @@
 | [Recovery](../playbooks/recovery.md) | playbook | install, deploy, migrate, revoke, recover | 0.3 | documented | Retain current master and verify private restore source |
 | [Claims and collaboration](../playbooks/claims.md) | playbook | claim, handoff, collaborate | 0.2 | documented | Designated single writer and explicit task owners |
 | [Optional handoff skill wrapper](../skills/handoff/SKILL.md) | skill | skill_handoff | 0.1 | documented | Use the ordinary handoff playbook without a skill |
-| [Local planner and generator](../tools/README.md) | tool | generate, diagnose | 0.7 | documented | Standalone kernel and manual records |
+| [Local planner and generator](../tools/README.md) | tool | generate, diagnose | 0.8 | documented | Standalone kernel and manual records |
 | [Google route outline](../recipes/sheets.md) | connector | connect | 0.1 | candidate | Manual copy/import; no assumed connector |
 | [Optional package discovery and vetting](../playbooks/tool-discovery.md) | plugin | plugin_select | 0.2 | candidate | Use existing tools or manual workflow; do not enable automatically |
-| [Worker interface and source candidate](../recipes/worker.md) | runtime | deploy, connect, claim | 0.1 | candidate | Use declared existing store or documented manual proposal |
+| [Worker interface and source candidate](../recipes/worker.md) | runtime | deploy, connect, claim | 0.2 | candidate | Use declared existing store or documented manual proposal |
 | [Composio discovery, qualification and fallback](../recipes/composio.md) | connector | connect, tool_select, capability_change, revoke, recover | 0.1 | documented | Native scoped connector or manual route |
 | [Native GitHub route](../recipes/github.md) | connector | connect, tool_select, revoke | 0.1 | documented | Authorized Git publisher or manually staged proposal |
 | [Drive route](../recipes/sheets.md) | connector | connect, tool_select, revoke | 0.1 | documented | Approved native storage or manual transfer |
 | [Sheets route](../recipes/sheets.md) | connector | connect, tool_select, revoke | 0.1 | documented | Native manual import/export and single writer |
-| [Git event registry and staged operations](../recipes/repo-registry.md) | workflow | session_start, claim, handoff, save, finish, migrate, recover, collaborate, install | 0.1 | documented | Manual staged event for designated publisher |
-| [Git registry operation contract and SQLite view](../docs/git-registry.md) | tool | generate, diagnose, claim, save, recover | 0.4 | documented | Verified portable export and manual staged event |
+| [Git event registry and staged operations](../recipes/repo-registry.md) | workflow | session_start, claim, handoff, save, finish, migrate, recover, collaborate, install | 0.2 | documented | Manual staged event for designated publisher |
+| [Git registry operation contract and SQLite view](../docs/git-registry.md) | tool | generate, diagnose, claim, save, recover | 0.5 | documented | Verified portable export and manual staged event |
 | [Sheets registry install, export and restore](../docs/sheets-registry.md) | workflow | session_start, install, claim, handoff, save, finish, migrate, recover, generate, diagnose | 0.3 | documented | Manual import/export with actual readback |
 | [Provider adapters and manual continuation](../recipes/providers.md) | workflow | session_start, capability_change, tool_select, install, handoff | 0.3 | documented | Standalone kernel and manually supplied current record |
 | [Trusted Git-data publication through connector](../docs/github-connected-registry.md) | workflow | install, claim, save, recover, diagnose | 0.1 | documented | Trusted Git publisher or retain unsaved proposal |

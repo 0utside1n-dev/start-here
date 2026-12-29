@@ -340,16 +340,20 @@
         "workspace.core"
       ],
       "outcome": "Optional operational records",
-      "state": "open",
-      "observed": "Core tasks/handoffs/decisions/context are implemented; optional ideas, concerns, approval and schedule extensions remain design only.",
+      "state": "partial",
+      "observed": "Opt-in typed concern events use existing claimed progress, preserve append-only lifecycle, and project current task concerns. Local Git replay, Sheets extra JSON round-trip and Worker role-scoped HTTP/SQLite checks preserve evidence without a new task store.",
       "evidence": [
         {
           "kind": "kit-path",
           "locator": "docs/records.md"
+        },
+        {
+          "kind": "kit-path",
+          "locator": "examples/concern-progress.json"
         }
       ],
-      "remaining": "Typed optional records and transitions across selected backend exports; opt-in authority.",
-      "next_proof": "Implement one useful extension without imposing it on the minimal route; check round-trip and denied scope.",
+      "remaining": "Ideas, schedules, approval requests and review journal remain candidate designs; native connected concern persistence and ordinary adopter use unverified. No automatic approval or scheduling.",
+      "next_proof": "Use a selected real private workflow only with existing scoped authority; qualify another extension only when a concrete need warrants it.",
       "related": [
         "G19"
       ],
@@ -400,7 +404,7 @@
       ],
       "outcome": "Public link and pinned release entry",
       "state": "partial",
-      "observed": "Public web retrieval opened the repository, identified its public visibility and followed the default-branch standalone guide. Offline bundles and connected exact-tree release readbacks are separate evidence.",
+      "observed": "Public web retrieval opened the repository, identified its public visibility and followed the default-branch standalone guide. Offline bundles and connected exact-tree release readbacks are separate evidence. The preceding exact v0.14 pin opened in a signed-in browser; the anonymous web route could not retrieve that exact pin. This is not signed-out evidence.",
       "evidence": [
         {
           "kind": "kit-path",

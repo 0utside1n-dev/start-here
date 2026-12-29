@@ -55,6 +55,40 @@ const exactFields = (value, required, optional = []) =>
   obj(value) && required.every(k => Object.hasOwn(value, k)) &&
   Object.keys(value).every(k => required.includes(k) || optional.includes(k));
 
+function concernTime(value) {
+  if(!time(value)) return false;
+  const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|[+-](\d{2}):(\d{2}))$/.exec(value);
+  if(!m) return false;
+  const [year,month,day,hour,minute,second,offsetHour,offsetMinute]=m.slice(1).map(v=>Number(v??0));
+  const leap=year%4===0 && (year%100!==0 || year%400===0);
+  const days=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31];
+  return year>0 && month>=1 && month<=12 && day>=1 && day<=days[month-1] &&
+    hour<24 && minute<60 && second<60 && offsetHour<24 && offsetMinute<60;
+}
+function verifyConcerns(records, tasks, occupied) {
+  check(Array.isArray(records), "Concern events must be an array");
+  const fields = ["id","concern","prior","task","actor","time","transition","issue","evidence","responsible","next"];
+  const current = new Map(), ids = new Set(occupied);
+  for (const e of records) {
+    check(exactFields(e,fields) && fields.filter(k=>k!=="prior").every(k=>text(e[k])) &&
+      typeof e.prior==="string" && identifier(e.id) && identifier(e.concern) && !ids.has(e.id) &&
+      tasks.has(e.task) && concernTime(e.time), "Invalid concern event or duplicate ID");
+    const prior=current.get(e.concern);
+    let status;
+    if(e.transition==="opened") {
+      check(!prior && e.concern===e.id && e.prior==="", "Concern opening must establish a new stable ID");
+      status="open";
+    } else {
+      check(prior && prior.last_event===e.prior && prior.task===e.task, "Concern transition has stale, missing or different-task predecessor");
+      check((prior.status==="open" && ["updated","resolved"].includes(e.transition)) ||
+        (prior.status==="resolved" && e.transition==="reopened"), "Invalid concern transition");
+      status=e.transition==="resolved"?"resolved":"open";
+    }
+    ids.add(e.id);
+    current.set(e.concern,{task:e.task,last_event:e.id,status});
+  }
+}
+
 function canonicalValue(value, depth = 0) {
   check(depth < 40, "JSON nesting limit exceeded");
   if (value === null || typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
@@ -118,6 +152,7 @@ export function verifyState(state) {
     check(tasks.has(h.task) && ["time","actor","event","next","authority"].every(k => text(h[k])), "Invalid handoff");
   }
   verifyContext(state.context);
+  if(Object.hasOwn(state,"concern_events_v1")) verifyConcerns(state.concern_events_v1,tasks,ids);
   return state;
 }
 
@@ -239,8 +274,14 @@ export function applyOperation(source, op) {
       Object.assign(t,{status:"not_started",owner:"",claim_id:"",next:h.next});
     } else {
       check(t.status === "in_progress" && t.owner === op.actor && t.claim_id === op.claim_id, "Missing or stale claim",409);
-      fields(["handoff"]);
+      fields(["handoff"], kind === "progress" ? ["concern"] : []);
       const h = checkedHandoff(data.handoff);
+      if(Object.hasOwn(data,"concern")) {
+        const e=data.concern;
+        check(exactFields(e,["id","concern","prior","transition","issue","evidence","responsible","next"]), "Invalid concern fields");
+        if(!Object.hasOwn(s,"concern_events_v1")) s.concern_events_v1=[];
+        s.concern_events_v1.push({...e,task:t.id,actor:op.actor,time:op.time});
+      }
       s.handoffs.push({...h,task:t.id,actor:op.actor,event:kind});
       t.next = h.next;
       if (kind === "complete") {

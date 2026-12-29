@@ -1,0 +1,30 @@
+{
+  "op_id": "synthetic-concern-progress",
+  "actor": "sample-session",
+  "time": "2026-01-01T12:00:00Z",
+  "kind": "progress",
+  "task": "T-001",
+  "expected_revision": 1,
+  "claim_id": "sample-claim",
+  "data": {
+    "handoff": {
+      "id": "H-concern-progress",
+      "time": "2026-01-01T12:00:00Z",
+      "verified": "Checked the fictional venue listing",
+      "evidence": "Synthetic listing lacked opening hours",
+      "open": "Confirm opening hours; prepare other checklist items",
+      "next": "Confirm opening hours",
+      "authority": "Draft checklist only"
+    },
+    "concern": {
+      "id": "Q-hours",
+      "concern": "Q-hours",
+      "prior": "",
+      "transition": "opened",
+      "issue": "Opening hours missing in fictional listing",
+      "evidence": "Synthetic listing lacks the field",
+      "responsible": "sample-session",
+      "next": "Confirm hours from agreed source"
+    }
+  }
+}

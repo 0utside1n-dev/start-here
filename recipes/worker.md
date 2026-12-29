@@ -20,3 +20,5 @@
 - Status: source candidate, locally tested HTTP policy, SQLite compare-and-append, backup/restore and portable operation parity.
   - Cloudflare runtime, gateway, independent remote identities, approval interface, and adoption are unqualified.
   - Do not represent it as a deployed service.
+
+- Optional concern evidence uses the existing progress operation and claim/task role scope (0.15+ reducer). See [portable records](../docs/records.md); never change a current deployed writer merely to enable this option.

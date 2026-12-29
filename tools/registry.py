@@ -215,8 +215,12 @@ def apply_operation(state, op):
         elif kind in {"progress", "complete", "block", "release"}:
             require(task["status"] == "in_progress" and task["owner"] == op["actor"] and
                     claim == task["claim_id"], "Missing or stale claim")
-            fields(("handoff",))
+            fields(("handoff",), ("concern",) if kind == "progress" else ())
             handoff = checked_handoff(data["handoff"])
+            if "concern" in data:
+                event = data["concern"]
+                require(isinstance(event, dict) and set(event) == {"id", "concern", "prior", "transition", "issue", "evidence", "responsible", "next"}, "Invalid concern fields")
+                result.setdefault("concern_events_v1", []).append({**event, "task": task_id, "actor": op["actor"], "time": op["time"]})
             result["handoffs"].append({**handoff, "task": task_id, "actor": op["actor"], "event": kind})
             task["next"] = handoff["next"]
             if kind == "complete":
@@ -331,6 +335,7 @@ def connector_verify(root, plan):
 
 def project_sqlite(root, destination):
     state, seen, tip = replay(root)
+    collections = COLLECTIONS + (("concern_events_v1",) if "concern_events_v1" in state else ())
     dest = Path(destination)
     require(not dest.exists() and not dest.is_symlink(), "SQLite destination already exists; choose a new path")
     # Exclusive creation prevents overwriting any existing file. A failed projection is never authority.
@@ -348,7 +353,7 @@ def project_sqlite(root, destination):
                 WHERE d.task=t.id AND p.status!='done');
         """)
         db.executemany("INSERT INTO metadata VALUES (?,?)", [("tip", tip), ("workspace", state["workspace"])])
-        for collection in COLLECTIONS:
+        for collection in collections:
             for record in state[collection]:
                 db.execute("INSERT INTO records VALUES (?,?,?)", (collection, record["id"], encoded(record).decode()))
         for task in state["tasks"]:
@@ -360,8 +365,8 @@ def project_sqlite(root, destination):
     with closing(sqlite3.connect(dest.resolve().as_uri() + "?mode=ro", uri=True)) as db:
         require(db.execute("PRAGMA integrity_check").fetchone() == ("ok",), "SQLite integrity check failed")
         require(db.execute("SELECT value FROM metadata WHERE key='tip'").fetchone() == (tip,), "SQLite tip mismatch")
-        records = {rid: readback for rid, readback in db.execute("SELECT id,payload FROM records")}
-        require(records == {r["id"]: encoded(r).decode() for c in COLLECTIONS for r in state[c]},
+        records = {(collection, rid): readback for collection, rid, readback in db.execute("SELECT collection,id,payload FROM records")}
+        require(records == {(c, r["id"]): encoded(r).decode() for c in collections for r in state[c]},
                 "SQLite record readback mismatch")
     return {"database": str(dest), "tip": tip, "operations": len(seen), "verified": True}
 
