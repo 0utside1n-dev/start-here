@@ -117,3 +117,10 @@ Use exact privately observed source/target references and revisions; the example
 - Read-only: `python3 tools/workspace.py roadmap --capability registry.sheets` (omit capability for all).
 - Update the one maintained source, `catalog/roadmap.json`; use exact public evidence and remaining proof. Regenerate with `python3 tools/workspace.py roadmap --write`; ordinary `check` refuses stale generated view.
 - This is public improvement navigation, not a private registry or new authorization. Bounded verification and remaining scope coexist; related links are not dependencies.
+
+### Optional source-to-finding packet
+
+- `python tools/workspace.py evidence examples/research-evidence.json`
+- Validate an existing portable evidence attachment without changing the task registry or private record; see [research and review](../playbooks/research-review.md).
+- The reported disposition counts are as recorded, not verified effects. Check original sources, rights and current authority separately.
+- No helper needed for manual capture in the current private handoff.

@@ -1,0 +1,95 @@
+{
+  "schema_version": "0.1",
+  "id": "E-ROADMAP-01",
+  "question": "Can users navigate maintenance gaps by capability without imposing new prerequisites, and distinguish observed public access from untested adoption?",
+  "scope": "Public starter kit maintainer evidence, one prior release and its next roadmap increment; no private records or access grants.",
+  "limits": "Actual bounded maintainer release case. Connected readback is distinct from public web retrieval; actual ordinary user continuation and anonymous immutable distribution remain unverified. No third-party content reproduced.",
+  "sources": [
+    {
+      "id": "S-01",
+      "locator": "https://github.com/0utside1n-dev/start-here/pull/15",
+      "revision": "817fa93aba62b783b713b7fc1fedfdfdaadf8233; tree 6d2017a9b46e272da5af8197492ff285773160b9",
+      "marker": "Canonical roadmap, capability selection, review corrections and verification",
+      "observed_at": "2026-12-29T09:07:00-07:00",
+      "route": "Connected GitHub merge and exact ref, commit, tree and parent readback; local candidate tests",
+      "access": "read",
+      "rights": "owned-or-licensed",
+      "rights_basis": "Public starter kit MIT license; original maintainer contribution",
+      "use": "reference"
+    },
+    {
+      "id": "S-02",
+      "locator": "https://github.com/0utside1n-dev/start-here",
+      "revision": "Default branch retrieved; immutable revision unverified by public route",
+      "marker": "Public visibility marker, sign-in controls, linked standalone kernel",
+      "observed_at": "2026-12-29T09:07:00-07:00",
+      "route": "Public web retrieval; timestamp is the maintainer receipt minute, not a claim about exact retrieval seconds",
+      "access": "excerpt",
+      "rights": "reference-only",
+      "rights_basis": "Reference to public hosting page, no copied third-party content",
+      "use": "reference"
+    },
+    {
+      "id": "S-03",
+      "locator": "https://github.com/0utside1n-dev/start-here/blob/096fc8fd6f2c1e0bfa147d73062aeda100a32405/START-HERE.md",
+      "revision": "096fc8fd6f2c1e0bfa147d73062aeda100a32405",
+      "marker": "Exact pinned guide URL could not be opened by public retrieval route",
+      "observed_at": "2026-12-29T09:07:00-07:00",
+      "route": "Public web retrieval; timestamp is the maintainer receipt minute",
+      "access": "unavailable",
+      "rights": "unknown",
+      "rights_basis": "No content retrieved at this exact locator by the tested route",
+      "use": "reference"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-01",
+      "kind": "observed",
+      "claim": "Initially valid Google Drive, legacy Google and external backup capability filters missed relevant families; the corrected roadmap returns those associations and related gap links.",
+      "sources": ["S-01"],
+      "uncertainty": "This validates selected navigation associations, not a complete external source-family inventory.",
+      "review": {
+        "state": "accepted",
+        "by": "Maintainer and independent fresh-context static reviewer",
+        "basis": "Reviewer identified omissions and rechecked the corrected candidate; final tree differs only by trailing whitespace cleanup, and exact final tests and scan passed.",
+        "limits": "Static reviewer did not run external access or tests; maintainer ran tests and connected release readback."
+      },
+      "disposition": "applied",
+      "effect": {
+        "state": "observed",
+        "target": "Public roadmap and read-only capability filter",
+        "revision": "817fa93aba62b783b713b7fc1fedfdfdaadf8233",
+        "expected": "Correct capability navigation without creating compulsory consumer reads",
+        "actual": "Google and backup mappings returned expected gap IDs; installed previous-release upgrade executed a Worker-filter query and rolled back with private files preserved.",
+        "readback": "82 Python and 5 Node cases, catalog check, exact final published tree and previous-release upgrade/rollback receipt",
+        "limits": "Installed query used a synthetic workspace; ordinary reader adoption is not established."
+      },
+      "next": "Verify actual ordinary consumer use and maintain associations when capabilities change."
+    },
+    {
+      "id": "F-02",
+      "kind": "unknown",
+      "claim": "Anonymous immutable distribution retrieval remains unverified.",
+      "sources": ["S-02", "S-03"],
+      "uncertainty": "Public repo/default-branch guide readable; the pinned URL failed through the tested retrieval route, not proof that it is unavailable to every reader.",
+      "review": {
+        "state": "open",
+        "by": "Maintainer",
+        "basis": "Retained public retrieval and failed exact pin attempt",
+        "limits": "No signed-out direct interactive browser or independent ordinary chat exercised."
+      },
+      "disposition": "open",
+      "effect": {
+        "state": "unrun",
+        "target": "Anonymous immutable distribution and ordinary chat",
+        "revision": "Pending selected public pin",
+        "expected": "Public pinned content opens and ordinary fresh chat completes minimal exercise",
+        "actual": "Not run",
+        "readback": "Public default-branch retrieval only",
+        "limits": "No claim of exact anonymous pin or completed ordinary session."
+      },
+      "next": "Use an independent public reader and exact immutable entry; verify saved handoff and fresh continuation."
+    }
+  ]
+}

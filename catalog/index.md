@@ -12,7 +12,7 @@
 | [Decisions and authorization](../playbooks/decisions.md) | playbook | decision, connect, install, publish, spend, deploy, migrate, module_change, revoke, recover | 0.3 | documented | Exact current owner words and scoped decision record |
 | [Save and verify](../playbooks/save-verify.md) | playbook | save, install, deploy, migrate, finish, claim | 0.2 | documented | Owner saves and confirms the exact revision |
 | [Select a tool or integration](../playbooks/tool-discovery.md) | workflow | tool_select, connect, install, deploy | 0.2 | documented | Manual operation or explicit unavailable route |
-| [Research and review](../playbooks/research-review.md) | playbook | research, review, publish | 0.2 | documented | Direct primary sources and bounded evidence |
+| [Research and review](../playbooks/research-review.md) | playbook | research, review, publish | 0.3 | documented | Direct primary sources and bounded evidence |
 | [Recovery](../playbooks/recovery.md) | playbook | install, deploy, migrate, revoke, recover | 0.3 | documented | Retain current master and verify private restore source |
 | [Claims and collaboration](../playbooks/claims.md) | playbook | claim, handoff, collaborate | 0.2 | documented | Designated single writer and explicit task owners |
 | [Optional handoff skill wrapper](../skills/handoff/SKILL.md) | skill | skill_handoff | 0.1 | documented | Use the ordinary handoff playbook without a skill |
