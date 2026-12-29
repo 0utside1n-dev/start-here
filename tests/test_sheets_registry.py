@@ -30,6 +30,26 @@ class SheetsTests(unittest.TestCase):
         self.sample["custom"]={"keep":[1,2]}
         self.assertEqual(s.export(self.snapshot(),self.cap),self.sample)
 
+    def test_original_legacy_metadata_export_only(self):
+        rows=self.snapshot()
+        # The initial published layout used 9 Tasks columns and only four metadata keys.
+        legacy=[s.LEGACY_HEADERS["Tasks"]]
+        for row in rows["Tasks"][1:]:
+            meta=json.loads(row[-1])
+            meta["absent"]=[key for key in meta["absent"] if key!="claim_id"]
+            legacy.append(row[:8]+[s.encode(meta)])
+        rows["Tasks"]=legacy
+        rows["START HERE"]=rows["START HERE"][:5]
+        self.assertEqual(s.export(rows,self.cap),self.sample)
+        partial=copy.deepcopy(rows)
+        partial["START HERE"].append(["session_start",s.ENTRY["session_start"]])
+        with self.assertRaisesRegex(ValueError,"Metadata mismatch"): s.export(partial,self.cap)
+        current=self.snapshot();current["START HERE"]=current["START HERE"][:5]
+        with self.assertRaisesRegex(ValueError,"Metadata mismatch"): s.export(current,self.cap)
+        restored=s.source_rows(s.export(rows,self.cap),self.cap)
+        self.assertEqual(restored["Tasks"][0],s.HEADERS["Tasks"])
+        self.assertEqual(dict(restored["START HERE"][1:])["session_start"],s.ENTRY["session_start"])
+
     def test_new_only(self):
         with self.assertRaises(ValueError): s.structure(self.initial,{"Sheet1":[["Do not overwrite"]]},self.cap)
         with self.assertRaises(ValueError): s.seed(self.sample,self.meta,{"Tasks":[["Occupied"]],**{k:[] for k in s.HEADERS if k!="Tasks"}},self.cap)
