@@ -25,6 +25,8 @@ A portable operating kit for keeping work, decisions, evidence, instructions and
 | Multi-session Git workspace | [Repository registry](recipes/repo-registry.md) |
 | Existing shared registry or advanced infrastructure | Pick the corresponding route below; no prerequisite graduation. |
 
+If the full kit is already available, the [optional entry resolver](tools/README.md#one-entry-resolver) uses your actual goal, declared workspace and host to select the smallest applicable route without changing authority. No Python or connector is required to start in ordinary chat.
+
 **The first real test:** save a task and handoff → reopen the current record in a fresh chat → verify it knows the outcome, limits, last evidence and next action.
 
 ## Choose capabilities, not mandatory stages

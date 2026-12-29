@@ -4,7 +4,7 @@
 
 | Module | Kind | Read when | Version |
 |---|---|---|---|
-| [Context discovery](../playbooks/context.md) | context | session_start, capability_change, tool_select | 0.3 |
+| [Context discovery](../playbooks/context.md) | context | session_start, capability_change, tool_select | 0.4 |
 | [Handoff](../playbooks/handoff.md) | playbook | session_start, checkpoint, finish, handoff | 0.2 |
 | [Decisions and authorization](../playbooks/decisions.md) | playbook | decision, connect, install, publish, spend, deploy, migrate | 0.2 |
 | [Save and verify](../playbooks/save-verify.md) | playbook | save, install, deploy, migrate, finish, claim | 0.2 |
@@ -13,7 +13,7 @@
 | [Recovery](../playbooks/recovery.md) | playbook | install, deploy, migrate, revoke, recover | 0.3 |
 | [Claims and collaboration](../playbooks/claims.md) | playbook | claim, handoff, collaborate | 0.2 |
 | [Optional handoff skill wrapper](../skills/handoff/SKILL.md) | skill | skill_handoff | 0.1 |
-| [Local planner and generator](../tools/README.md) | tool | generate, diagnose | 0.4 |
+| [Local planner and generator](../tools/README.md) | tool | generate, diagnose | 0.5 |
 | [Google route outline](../recipes/sheets.md) | connector | connect | 0.1 |
 | [Optional package discovery and vetting](../playbooks/tool-discovery.md) | plugin | plugin_select | 0.2 |
 | [Worker interface and source candidate](../recipes/worker.md) | runtime | deploy, connect, claim | 0.1 |

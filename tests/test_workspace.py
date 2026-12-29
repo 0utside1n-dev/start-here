@@ -17,6 +17,93 @@ class WorkspaceTests(unittest.TestCase):
     def test_catalog(self):
         self.assertEqual(w.check()["catalog"], "in_sync")
 
+    def test_standalone_kernel_portable_specimen(self):
+        source=(ROOT/"START-HERE.md").read_text()
+        specimen=json.loads(source.split("```json",1)[1].split("```",1)[0])
+        self.assertEqual(w.verify_records(specimen)["records"],{"tasks":1,"handoffs":1,"decisions":1,"context":1})
+        self.assertNotEqual(specimen["tasks"][0]["status"],"done")
+        self.assertEqual(specimen["tasks"][0]["receipt"],"")
+        self.assertIn("unsaved",specimen["handoffs"][0]["evidence"])
+
+    def test_one_entry_beginner_and_existing_mixed_workspace(self):
+        fresh=w.entry("Draft one private checklist","ordinary chat")
+        self.assertEqual(fresh["route"],"workspace.core")
+        self.assertIsNone(fresh["declared_store"])
+        self.assertFalse(fresh["candidate_only"])
+        self.assertIn("no account",fresh["manual_fallback"])
+        self.assertEqual(fresh["route_plan"]["required_order"],["workspace.core"])
+        data=w.read_json(ROOT/"examples/event.json")
+        profile=w.read_json(ROOT/"templates/profile.json")
+        profile.update(workspace=data["workspace"],authoritative_store="files",
+                       selected=["workspace.core","storage.files","registry.worker.install","collaboration.local-inbox"])
+        before=copy.deepcopy(profile),copy.deepcopy(data)
+        mixed=w.entry("Draft invitation","host-a",profile,data,"T-002","fresh")
+        self.assertEqual(mixed["route"],"storage.files")
+        self.assertEqual(set(mixed["route_plan"]["required_order"]),{"workspace.core","storage.files"})
+        self.assertNotIn("docs/local-inbox.md", mixed["route_plan"]["read_for_action"])
+        self.assertEqual(mixed["task"]["admission"],"blocked")
+        self.assertEqual(mixed["task"]["dependency_handoffs"][0]["id"],"H-001")
+        self.assertIn("registry.worker.install",mixed["other_selected_capabilities"])
+        self.assertEqual((profile,data),before)
+        self.assertEqual(w.entry("Continue","host-a",records=data)["authority_state"],"unselected_existing_record")
+        self.assertIn("Reopen",w.entry("Continue","host-a",profile)["next_step"])
+        with self.assertRaisesRegex(ValueError,"Record workspace"):
+            w.entry("Continue","host-a",dict(profile,workspace="other"),data)
+
+    def test_one_entry_direct_advanced_and_revoked_or_changed_host(self):
+        profile=w.read_json(ROOT/"templates/profile.json")
+        profile.update(authoritative_store="worker", selected=["registry.worker.adopt","registry.sheets","repo.github"])
+        cid="registry.gateway"
+        context={cid:dict(host="host-a",account="actor-a",target="private service",route="direct",scope="read")}
+        profile["destinations"][cid]="private service"
+        receipt=dict(context[cid], id="gateway-receipt",capability_version="0.1",actions=["session_start"],
+                     expected="read",actual="read",result="pass",checked_at="2025-01-01T00:00:00Z",expires_at="2025-02-01T00:00:00Z")
+        profile["observations"][cid]={"state":"verified","receipt":receipt}
+        now=datetime(2025,1,2,tzinfo=timezone.utc)
+        adopted=w.entry("Resume shared task","host-a",profile,current=context,now=now)
+        self.assertEqual(adopted["route"],"registry.worker.adopt")
+        self.assertFalse(adopted["candidate_only"])
+        self.assertIn(cid,adopted["route_plan"]["matched_receipts"])
+        self.assertNotIn("cloudflare.deploy",adopted["route_plan"]["required_order"])
+        self.assertNotIn(cid,w.entry("Resume","host-b",profile,current=context,now=now)["route_plan"]["matched_receipts"])
+        profile["observations"][cid]["state"]="revoked"
+        revoked=w.entry("Resume","host-a",profile,current=context,now=now)
+        self.assertIn(cid,revoked["route_plan"]["unverified_or_missing"])
+        self.assertEqual(revoked["declared_store"],"worker")
+        self.assertIn("unsaved",revoked["manual_fallback"])
+        direct=w.entry("Prepare a directly installed Worker","host-a",target="registry.worker.install",action="install")
+        self.assertTrue(direct["candidate_only"])
+        self.assertIsNone(direct["declared_store"])
+        for unwanted in ("registry.sheets","registry.repo","repo.github"):
+            self.assertNotIn(unwanted,direct["route_plan"]["required_order"])
+        self.assertIn("cloudflare.deploy",direct["route_plan"]["required_order"])
+
+    def test_one_entry_installed_cli_and_predecessor_receipt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            dest=Path(folder)/"private"
+            data=w.read_json(ROOT/"examples/event.json")
+            w.generate(dest,data["workspace"],True,selected=["collaboration.local-inbox","registry.worker.install"])
+            data["tasks"][0].update(status="done",owner="",receipt="Checklist saved and reopened")
+            (dest/"records.json").write_text(json.dumps(data))
+            output=subprocess.run([sys.executable,".start-here/workspace.py","entry","--goal","Draft invitation",
+                    "--host","local","--profile","profile.json","--records","records.json","--task","T-002","--actor","fresh",
+                    "--index",".start-here/modules.json"],cwd=dest,capture_output=True,text=True,check=True)
+            result=json.loads(output.stdout)
+            self.assertEqual(result["task"]["admission"],"ready_for_claim_review")
+            self.assertEqual(result["task"]["dependency_receipts"][0]["receipt"],"Checklist saved and reopened")
+            self.assertEqual(result["mutation"],"none")
+            self.assertEqual(json.loads((dest/"records.json").read_text()),data)
+            # A full mixed installed bundle must verify, but unrelated action-triggered
+            # modules do not become entry reads just because they exist.
+            installed=w.read_json(dest/"profile.json")
+            old=w.session_plan(data,"T-002","fresh","recover",dest/".start-here/modules.json")
+            self.assertTrue(any(m["id"]=="tool.local-inbox" or m["path"].endswith("docs/local-inbox.md") for m in old["installed_modules"]))
+            scoped=w.entry("Recover the selected task","local",installed,data,"T-002","fresh",action="recover",
+                           index_path=dest/".start-here/modules.json")
+            self.assertFalse(any(m["path"].endswith("docs/local-inbox.md") or m["path"].endswith("worker/README.md")
+                                 for m in scoped["task"]["installed_modules"]))
+            self.assertTrue(any(m["id"]=="playbook.recovery" for m in scoped["task"]["installed_modules"]))
+
     def test_worker_direct(self):
         for target in ("registry.worker.install", "registry.worker.adopt"):
             p = w.plan(target, "deploy")

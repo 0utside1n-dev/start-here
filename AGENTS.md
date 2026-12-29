@@ -8,6 +8,7 @@
    - Ordinary chat / manually supplied file → standalone kernel.
    - Existing private workspace → its authoritative state and installed module index.
    - New workspace → capability graph; smallest sufficient route or user's selected advanced route.
+   - Optional local entry resolver: see tools/README.md; combines route and action-specific task inspection, never changes authority.
 4. Select:
    - catalog/capabilities.json → required dependencies, candidates, action-triggered modules.
    - Private profile → observed receipts, target/version and revoked or stale state.
