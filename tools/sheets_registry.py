@@ -184,7 +184,12 @@ def export(snapshot, capacity):
         if not k and not v: continue
         require(k and k not in start,"Duplicate/missing metadata key")
         start[k]=v
-    require(set(start)=={"schema_version","workspace","capacity","extra_json",*ENTRY} and start["capacity"]==str(capacity) and all(start[k]==v for k,v in ENTRY.items()),"Metadata mismatch")
+    base_keys={"schema_version","workspace","capacity","extra_json"}
+    # The original nine-column release had only metadata, before guidance rows were added.
+    # Accept exactly that known legacy shape for export; current layouts still require all guidance.
+    known_legacy=headers_map is LEGACY_HEADERS and set(start)==base_keys
+    current_entry=set(start)==base_keys|set(ENTRY) and all(start[k]==v for k,v in ENTRY.items())
+    require((known_legacy or current_entry) and start["capacity"]==str(capacity),"Metadata mismatch")
     result=json.loads(start["extra_json"])
     require(isinstance(result,dict) and not set(result)&{"schema_version","workspace",*(v[0] for v in COLLECTIONS.values())},"Invalid extra metadata")
     result.update(schema_version=start["schema_version"],workspace=start["workspace"])
