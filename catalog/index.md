@@ -27,7 +27,7 @@
 | [Git event registry and staged operations](../recipes/repo-registry.md) | workflow | session_start, claim, handoff, save, finish, migrate, recover, collaborate, install | 0.1 | documented | Manual staged event for designated publisher |
 | [Git registry operation contract and SQLite view](../docs/git-registry.md) | tool | generate, diagnose, claim, save, recover | 0.4 | documented | Verified portable export and manual staged event |
 | [Sheets registry install, export and restore](../docs/sheets-registry.md) | workflow | session_start, install, claim, handoff, save, finish, migrate, recover, generate, diagnose | 0.3 | documented | Manual import/export with actual readback |
-| [Provider adapters and manual continuation](../recipes/providers.md) | workflow | session_start, capability_change, tool_select, install, handoff | 0.2 | documented | Standalone kernel and manually supplied current record |
+| [Provider adapters and manual continuation](../recipes/providers.md) | workflow | session_start, capability_change, tool_select, install, handoff | 0.3 | documented | Standalone kernel and manually supplied current record |
 | [Trusted Git-data publication through connector](../docs/github-connected-registry.md) | workflow | install, claim, save, recover, diagnose | 0.1 | documented | Trusted Git publisher or retain unsaved proposal |
 | [Trusted-local inbox and receipt ledger](../docs/local-inbox.md) | tool | collaborate, handoff, install, recover, diagnose | 0.1 | documented | Manual handoff and receiver receipt; no wake implied |
 | [Local Worker and D1 source candidate](../worker/README.md) | runtime | install, deploy, claim, save, recover, diagnose, migrate | 0.3 | candidate | Keep existing authoritative store; candidate only |
