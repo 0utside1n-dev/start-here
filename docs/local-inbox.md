@@ -74,9 +74,11 @@
   - This is same-provider fresh-context use, not authenticated identity, external delivery or cross-provider proof.
 - Concurrent same-ID retries, changed payload rejection, recipient-label checks, action-before-ack refusal and no-wake output tested with local SQLite.
 
-## Future remote adapter — not implemented
+## Optional authenticated transport — local candidate
 
-- Authenticated recipient-specific reads and role-scoped sends/acknowledgements/action reports are prerequisites.
+- The [loopback HTTP adapter](inbox-http.md) reuses this ledger with explicit authenticated identities and scope; qualify actual remote transport separately.
+
+- Authenticated recipient-specific reads and role-scoped sends/acknowledgements/action reports are locally implemented in the optional adapter; external gateway and deployment remain unverified.
   - Persist transport receipt separately from actual recipient read, and wake request/acceptance separately from observed fresh-session activity. A no-wake note must never invoke a wake adapter.
 - After an uncertain transport response, reconcile by stable operation ID; if the service has neither lookup nor idempotency, keep the result unknown and do not blindly retry.
   - No exactly-once external effect is implied.

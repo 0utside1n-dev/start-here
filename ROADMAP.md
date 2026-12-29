@@ -220,10 +220,10 @@
 
 - State: **partial**
 - Capabilities: `collaboration.local-inbox`, `collaboration.inbox`
-- Observed: Local durable message/receipt ledger and independent synthetic acknowledgment/use; actual remote wake not implemented.
-- Evidence / lead: [local-inbox.md](docs/local-inbox.md) · [test_inbox.py](https://github.com/0utside1n-dev/start-here/blob/096fc8fd6f2c1e0bfa147d73062aeda100a32405/tests/test_inbox.py)
-- Remaining: Authenticated sender/receiver scopes, delivery vs real consumption, remote wake/no-wake and restore.
-- Next proof: Under actual opt-in scope, verify delivery, receiver action, refusal, no-wake control and restore.
+- Observed: Existing local durable ledger plus an optional authenticated loopback HTTP adapter: independent client processes verified scoped sends and reads, acknowledgement and action receipts, denial, retry, revocation and restored readback. Wake intent never dispatches.
+- Evidence / lead: [local-inbox.md](docs/local-inbox.md) · [test_inbox.py](https://github.com/0utside1n-dev/start-here/blob/096fc8fd6f2c1e0bfa147d73062aeda100a32405/tests/test_inbox.py) · [inbox-http.md](docs/inbox-http.md)
+- Remaining: Actual authorized external TLS/gateway and separate host identities, real cross-provider delivery and recipient action, remote wake/no-wake, remote restoration.
+- Next proof: Use a selected authorized external protected transport; retain message and task authority separation, confirm actual recipient action, wake refusal and restore.
 - Related: [G17](#g17)
 - Owner: kit maintainer/contributor; actual user grants remain separate
 - Reopen when: Relevant source, capability, scope, version or observed result changes

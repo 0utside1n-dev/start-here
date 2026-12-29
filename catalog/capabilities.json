@@ -1,6 +1,6 @@
 {
   "schema_version": "0.1",
-  "catalog_version": "0.15",
+  "catalog_version": "0.16",
   "module_defaults": {"source_kind":"kit-relative","license":"MIT","trust":"maintained guidance; inspect source before executable use","scope":"private workspace; no live authority","status":"documented"},
   "capabilities": [
     {"id":"workspace.core","title":"Portable record and handoff","level_hint":0,"status":"documented","requires":[],"optional":[],"recipe":"START-HERE.md","version":"0.6"},
@@ -22,7 +22,7 @@
     {"id":"backup.external","title":"Independent recoverable backup and export","level_hint":4,"status":"candidate","requires":["workspace.core"],"optional":["repo.github","storage.files"],"recipe":"playbooks/recovery.md","version":"0.1"},
     {"id":"collaboration.manual","title":"Distinct coordinated task owners","level_hint":5,"status":"documented","requires":["workspace.core"],"optional":["storage.files","registry.sheets","registry.worker.adopt","registry.worker.install","registry.repo"],"recipe":"recipes/collaboration.md","version":"0.1"},
     {"id":"collaboration.local-inbox","title":"Trusted-local message and receipt ledger","level_hint":5,"status":"local-tested","requires":["collaboration.manual"],"optional":[],"recipe":"docs/local-inbox.md","version":"0.1"},
-    {"id":"collaboration.inbox","title":"Optional authenticated messaging and wake service","level_hint":5,"status":"candidate","requires":["collaboration.manual"],"optional":["registry.worker.adopt","registry.worker.install","collaboration.local-inbox"],"recipe":"recipes/collaboration.md","version":"0.1"}
+    {"id":"collaboration.inbox","title":"Optional authenticated inbox transport","level_hint":5,"status":"local-candidate","requires":["collaboration.manual"],"optional":["registry.worker.adopt","registry.worker.install","collaboration.local-inbox"],"recipe":"recipes/collaboration.md","version":"0.2"}
   ],
   "modules": [
     {"id":"context.navigation","kind":"context","title":"Context discovery","path":"playbooks/context.md","requires":["workspace.core"],"triggers":["session_start","capability_change","tool_select"],"version":"0.5","fallback":"Standalone kernel and current owner record"},
@@ -48,6 +48,7 @@
     {"id":"adapter.provider","kind":"workflow","title":"Provider adapters and manual continuation","path":"recipes/providers.md","requires":["workspace.core"],"triggers":["session_start","capability_change","tool_select","install","handoff"],"version":"0.3","fallback":"Standalone kernel and manually supplied current record"},
     {"id":"workflow.github-publication","kind":"workflow","title":"Trusted Git-data publication through connector","path":"docs/github-connected-registry.md","requires":["registry.repo"],"triggers":["install","claim","save","recover","diagnose"],"version":"0.1","fallback":"Trusted Git publisher or retain unsaved proposal"},
     {"id":"tool.local-inbox","kind":"tool","title":"Trusted-local inbox and receipt ledger","path":"docs/local-inbox.md","requires":["collaboration.local-inbox"],"triggers":["collaborate","handoff","install","recover","diagnose"],"version":"0.1","fallback":"Manual handoff and receiver receipt; no wake implied"},
+    {"id":"tool.inbox-http","kind":"tool","title":"Opt-in authenticated loopback inbox transport","path":"docs/inbox-http.md","requires":["collaboration.inbox"],"triggers":["collaborate","handoff","install","recover","diagnose","connect","revoke"],"version":"0.1","fallback":"Trusted-local ledger or manual handoff; no network or wake authority implied"},
     {"id":"runtime.worker-source","kind":"runtime","title":"Local Worker and D1 source candidate","path":"worker/README.md","requires":["registry.worker.install"],"triggers":["install","deploy","claim","save","recover","diagnose","migrate"],"version":"0.3","fallback":"Keep existing authoritative store; candidate only","status":"candidate"},
     {"id":"playbook.lifecycle","kind":"playbook","title":"Session admission, work and closure","path":"playbooks/session-lifecycle.md","requires":["workspace.core"],"triggers":["session_start","claim","checkpoint","finish","recover"],"version":"0.2","fallback":"Standalone kernel and current claim record"},
     {"id":"playbook.task-design","kind":"playbook","title":"Task design and decomposition","path":"playbooks/task-design.md","requires":["workspace.core"],"triggers":["task_design","decision","collaborate"],"version":"0.2","fallback":"Explicit outcome, scope, done-when and dependencies"},

@@ -373,7 +373,7 @@
       ],
       "outcome": "Actual provider continuation routes",
       "state": "partial",
-      "observed": "Native Library versions 0\u20133, two independently invoked fresh-context helpers and designated writer readback; connected synthetic Sheets/Git and optional Composio evidence.",
+      "observed": "Native Library versions 0–3, two independently invoked fresh-context helpers and designated writer readback; connected synthetic Sheets/Git and optional Composio evidence.",
       "evidence": [
         {
           "kind": "kit-path",
@@ -478,7 +478,7 @@
       ],
       "outcome": "Remote inbox and recipient effect",
       "state": "partial",
-      "observed": "Local durable message/receipt ledger and independent synthetic acknowledgment/use; actual remote wake not implemented.",
+      "observed": "Existing local durable ledger plus an optional authenticated loopback HTTP adapter: independent client processes verified scoped sends and reads, acknowledgement and action receipts, denial, retry, revocation and restored readback. Wake intent never dispatches.",
       "evidence": [
         {
           "kind": "kit-path",
@@ -487,10 +487,14 @@
         {
           "kind": "public-source",
           "locator": "https://github.com/0utside1n-dev/start-here/blob/096fc8fd6f2c1e0bfa147d73062aeda100a32405/tests/test_inbox.py"
+        },
+        {
+          "kind": "kit-path",
+          "locator": "docs/inbox-http.md"
         }
       ],
-      "remaining": "Authenticated sender/receiver scopes, delivery vs real consumption, remote wake/no-wake and restore.",
-      "next_proof": "Under actual opt-in scope, verify delivery, receiver action, refusal, no-wake control and restore.",
+      "remaining": "Actual authorized external TLS/gateway and separate host identities, real cross-provider delivery and recipient action, remote wake/no-wake, remote restoration.",
+      "next_proof": "Use a selected authorized external protected transport; retain message and task authority separation, confirm actual recipient action, wake refusal and restore.",
       "related": [
         "G17"
       ],

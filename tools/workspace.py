@@ -593,6 +593,9 @@ def bundle_source_paths(caps, mods, chosen, root=ROOT):
         paths.update(("catalog/sources.json", "docs/release-sources.md"))
     if tuple(map(int, version.split("."))) >= (0, 15):
         paths.add("examples/concern-progress.json")
+    # New transport is an optional payload; retain exact pre-0.16 bundle layouts.
+    if tuple(map(int, version.split("."))) >= (0, 16) and "collaboration.inbox" in chosen:
+        paths.update(("tools/inbox.py", "tools/inbox_http.py", "tests/test_inbox_http.py"))
     paths.update(c["recipe"] for c in caps.values())
     paths.update(m["path"] for m in mods.values())
     for cid in chosen:
