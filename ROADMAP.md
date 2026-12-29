@@ -192,10 +192,10 @@
 
 - State: **partial**
 - Capabilities: `workspace.core`
-- Observed: Public web retrieval opened the repository, identified its public visibility and followed the default-branch standalone guide. Offline bundles and connected exact-tree release readbacks are separate evidence. The preceding exact v0.14 pin opened in a signed-in browser; the anonymous web route could not retrieve that exact pin. This is not signed-out evidence.
-- Evidence / lead: [README.md](README.md) · [START-HERE.md](START-HERE.md) · [STATUS.md](STATUS.md) · [start-here](https://github.com/0utside1n-dev/start-here) · [START-HERE.md](https://github.com/0utside1n-dev/start-here/blob/main/START-HERE.md) · [14](https://github.com/0utside1n-dev/start-here/pull/14)
-- Remaining: Independent ordinary chat reader from the public link, anonymous retrieval of an exact immutable distribution, and completion of its minimal exercise. The public web retrieval could not open the exact pinned guide URL.
-- Next proof: Verify an immutable public reference without credentials; complete the minimal exercise in a fresh ordinary chat without private project context.
+- Observed: Public repository and default guide retrieved; fresh signed-out browser opened exact pinned guide and ZIP page at v0.18. Anonymous raw download returned all 34,449 bytes and matching SHA-256. Exact connected tree readback is separate evidence.
+- Evidence / lead: [README.md](README.md) · [START-HERE.md](START-HERE.md) · [STATUS.md](STATUS.md) · [start-here](https://github.com/0utside1n-dev/start-here) · [START-HERE.md](https://github.com/0utside1n-dev/start-here/blob/main/START-HERE.md) · [14](https://github.com/0utside1n-dev/start-here/pull/14) · [START-HERE.md](https://github.com/0utside1n-dev/start-here/blob/3fa9eed4c5e15aa63fddc9965018e4ed6ca9cc21/START-HERE.md) · [start-here-worker-0.2.1.zip](https://github.com/0utside1n-dev/start-here/blob/3fa9eed4c5e15aa63fddc9965018e4ed6ca9cc21/worker/start-here-worker-0.2.1.zip)
+- Remaining: Independent ordinary chat reader from public link completing its minimal exercise and real-user adoption.
+- Next proof: Complete the minimal exercise in a fresh ordinary chat without private project context; reuse verified anonymous exact distribution evidence.
 - Related: [G03](#g03), [G07](#g07)
 - Owner: kit maintainer/contributor; actual user grants remain separate
 - Reopen when: Relevant source, capability, scope, version or observed result changes
@@ -206,10 +206,10 @@
 
 - State: **partial**
 - Capabilities: `registry.worker.install`, `registry.worker.adopt`, `registry.gateway`, `cloudflare.deploy`
-- Observed: Local Worker/D1-shaped HTTP scope and real SQLite tests plus recovery; direct plan independent of Sheets/Git.
-- Evidence / lead: [README.md](worker/README.md) · [test.mjs](https://github.com/0utside1n-dev/start-here/blob/096fc8fd6f2c1e0bfa147d73062aeda100a32405/worker/test.mjs)
-- Remaining: Actual isolated remote gateway, separate scoped identities, role denial, deployment/adoption and restore.
-- Next proof: With explicit applicable owner grant and zero-spend route, verify real effect and restore in selected isolated target.
+- Observed: Prebuilt package 0.2.1 deployed to actual isolated Workers/D1: bearer role denial, competing claims, retry, persisted progress, exact four-event restore and fresh-session readback, revocation and cleanup verified.
+- Evidence / lead: [README.md](worker/README.md) · [test.mjs](https://github.com/0utside1n-dev/start-here/blob/096fc8fd6f2c1e0bfa147d73062aeda100a32405/worker/test.mjs) · [21](https://github.com/0utside1n-dev/start-here/pull/21) · [STATUS.md](STATUS.md)
+- Remaining: Independent recipient installation or existing-service adoption, independent actors/provider hosts, production private gateway and owner approval interface.
+- Next proof: Use exact public package in a genuinely independent authorized recipient environment, or an existing compatible service, without duplicating already verified synthetic managed-runtime checks.
 - Related: [G06](#g06), [G19](#g19)
 - Owner: kit maintainer/contributor; actual user grants remain separate
 - Reopen when: Relevant source, capability, scope, version or observed result changes
@@ -262,9 +262,9 @@
 
 - State: **partial**
 - Capabilities: `storage.files`, `registry.repo`, `registry.sheets`, `registry.worker.install`, `backup.external`
-- Observed: Offline Git archival restore, typed mappings, local Worker/SQLite and isolated connected Sheets migration comparison.
-- Evidence / lead: [test_migration.py](https://github.com/0utside1n-dev/start-here/blob/096fc8fd6f2c1e0bfa147d73062aeda100a32405/tests/test_migration.py) · [9](https://github.com/0utside1n-dev/start-here/pull/9) · [11](https://github.com/0utside1n-dev/start-here/pull/11)
-- Remaining: Actual remote selected backend cutover, single writer, permission, rollback and current independent consumer.
+- Observed: Offline Git archival restore, typed mappings, local Worker/SQLite and isolated connected Sheets migration comparison. Actual managed D1 immutable event-row restoration and authenticated fresh-session comparison also verified.
+- Evidence / lead: [test_migration.py](https://github.com/0utside1n-dev/start-here/blob/096fc8fd6f2c1e0bfa147d73062aeda100a32405/tests/test_migration.py) · [9](https://github.com/0utside1n-dev/start-here/pull/9) · [11](https://github.com/0utside1n-dev/start-here/pull/11) · [STATUS.md](STATUS.md)
+- Remaining: Actual authoritative source freeze/cutover, single writer, permission, rollback and current independent consumer; provider archival dump/import not exercised.
 - Next proof: Select only true needed backends; verify source freeze, archive/target readback, reversible adoption and stale writer denial.
 - Related: [G02](#g02), [G06](#g06), [G15](#g15)
 - Owner: kit maintainer/contributor; actual user grants remain separate

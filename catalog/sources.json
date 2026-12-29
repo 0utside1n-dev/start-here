@@ -209,7 +209,7 @@
       "license": "MIT",
       "rights_basis": "LICENSE; Original implementation under kit MIT; platform terms separate",
       "disposition": "include-original-generic",
-      "qualification": "Local SQLite and handler tests against original and prebuilt module; reproducible package; actual deployment separately qualified",
+      "qualification": "Exact source/prebuilt local tests, bounded actual managed Worker and D1 synthetic use and verified restore; independent recipient installation and production qualification remain separate",
       "paths": [
         "worker/.gitignore",
         "worker/README.md",

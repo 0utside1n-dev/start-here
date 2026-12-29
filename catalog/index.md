@@ -31,7 +31,7 @@
 | [Trusted Git-data publication through connector](../docs/github-connected-registry.md) | workflow | install, claim, save, recover, diagnose | 0.1 | documented | Trusted Git publisher or retain unsaved proposal |
 | [Trusted-local inbox and receipt ledger](../docs/local-inbox.md) | tool | collaborate, handoff, install, recover, diagnose | 0.1 | documented | Manual handoff and receiver receipt; no wake implied |
 | [Opt-in authenticated loopback inbox transport](../docs/inbox-http.md) | tool | collaborate, handoff, install, recover, diagnose, connect, revoke | 0.1 | documented | Trusted-local ledger or manual handoff; no network or wake authority implied |
-| [Local Worker and D1 source candidate](../worker/README.md) | runtime | install, deploy, claim, save, recover, diagnose, migrate | 0.3 | candidate | Keep existing authoritative store; candidate only |
+| [Prebuilt Worker and D1 synthetic-tested candidate](../worker/README.md) | runtime | install, deploy, claim, save, recover, diagnose, migrate | 0.3 | candidate | Keep existing authoritative store; candidate only |
 | [Session admission, work and closure](../playbooks/session-lifecycle.md) | playbook | session_start, claim, checkpoint, finish, recover | 0.2 | documented | Standalone kernel and current claim record |
 | [Task design and decomposition](../playbooks/task-design.md) | playbook | task_design, decision, collaborate | 0.2 | documented | Explicit outcome, scope, done-when and dependencies |
 | [Context module lifecycle](../playbooks/module-lifecycle.md) | playbook | capability_change, module_change, install, revoke, diagnose | 0.3 | documented | Manual pinned revision comparison and owner overlay |

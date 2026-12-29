@@ -1,13 +1,13 @@
 # Private transactional registry Worker — source candidate 0.2
 
 - A small, single-workspace D1-backed HTTP adapter for the portable records and operation format in [records](../docs/records.md) and [Git operation contract](../docs/git-registry.md).
-  - The source is supplied for qualification.
-  - It is not a deployed service, installed connector, Cloudflare Access integration, MCP server, production assurance or permission grant.
+  - The source and prebuilt package are supplied with bounded local and managed-runtime qualification evidence; see [Status](../STATUS.md).
+  - It is not a currently deployed service, installed connector, qualified Cloudflare Access integration, MCP server, production assurance or permission grant.
   - It does not require Sheets or GitHub.
 
 ## Ready-to-deploy package
 
-- Download the versioned Worker package 0.2.1 from the full repository release (`worker/start-here-worker-0.2.1.zip`), or open `worker/package/README.md` when the Worker module is selected.
+- [Download the versioned Worker package 0.2.1](https://github.com/0utside1n-dev/start-here/raw/3fa9eed4c5e15aa63fddc9965018e4ed6ca9cc21/worker/start-here-worker-0.2.1.zip) from the full repository release, or open `worker/package/README.md` when the Worker module is selected.
 - The ZIP contains the exact dependency-free prebuilt Worker ES module, inactive configuration, D1 migration, instructions, license and hashes. It is a native Workers artifact, not a Docker container, and does not create resources or grant authority.
 - Rebuild and verify from the source tree: `python3 worker/package.py --check`. The same HTTP acceptance tests exercise the source and packaged handler.
 - In a minimal selected bundle, fetch the optional Worker module from the pinned public source rather than expecting the package files to be installed.
@@ -75,12 +75,13 @@
   - Its value is a JSON array of objects with actor, role, token_sha256 (64 lowercase hex characters of SHA-256 over a random base64url bearer string of at least 32 random bytes), and tasks (worker role only; array of exact IDs or explicit "*").
   - Use unique actor names and secret digests.
   - Store the actual bearer only in the caller's authorized private secret store; never paste either credentials or digests into the repo, chat, query URL, profile or log.
-  - Rotate/remove an actor digest to revoke, then verify denial; rotation and independent identity tests remain unqualified here.
+  - Rotate/remove an actor digest to revoke, then verify denial; synthetic identity removal was verified in the isolated managed test. Independent recipient identities and production rotation remain separate.
 - With selected private configuration and installed Wrangler, from this directory: wrangler d1 migrations apply DB --local --config wrangler.jsonc, then wrangler dev --local --config wrangler.jsonc.
   - Keep tests on a fresh isolated local database.
   - Explicit --local matters; remote commands are not substitutes.
   - Local runtime qualification still requires running the actual Wrangler/D1 emulator, not just these offline tests.
 - Remote creation/migration/deploy is a separate, authorized action.
+  - Verified managed installation order: create isolated D1, migrate/read back, create the Worker from the exact prebuilt module with no secret (fails closed), ensure public/preview routing is disabled, configure D1 and disabled observability, provision the actor digest secret, verify retained bindings and observability, then enable only the authorized bearer-protected test route. When any binding update changes the secret configuration, re-provision and verify the secret before routing. The packager does not automate account actions; Wrangler syntax still needs recipient verification.
   - Verify exact account, private database ID, current free allowance/spending protection, deployment route, secret configuration, private gateway, backups, and current Wrangler flags before acting.
   - No command here automatically creates a database or deploys.
   - Do not attach a live existing D1 store to this code unless that adoption/migration is explicitly selected and tested.
