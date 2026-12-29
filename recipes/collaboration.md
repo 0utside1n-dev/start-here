@@ -9,4 +9,5 @@
 - Optional [local inbox](../docs/local-inbox.md): tested trusted-local message and receipt ledger for one machine, no connectors.
   - It stores both note and directed wake intent, but dispatches neither.
   - Recipient labels are not authentication.
-- Status: manual method and local inbox available; authenticated remote messaging, real delivery and wake transport remain candidates.
+- Optional [authenticated inbox](../docs/inbox-http.md): local HTTP transport over the same ledger, recipient-specific scoped access, no registry mutation or wake dispatch.
+- Status: manual method and local inbox available; authenticated loopback transport locally exercised. Remote secure deployment, actual external delivery and wake transport remain candidates.
