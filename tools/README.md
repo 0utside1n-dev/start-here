@@ -111,3 +111,9 @@ Use exact privately observed source/target references and revisions; the example
 - Compare: `python3 tools/workspace.py migration-verify PLAN.json CURRENT_SOURCE.json RESTORED_SOURCE.json SOURCE_ARCHIVE.zip TARGET_EXPORT.json --source-ref SOURCE_REF --source-revision CURRENT_SOURCE_TIP --target-ref ISOLATED_TARGET_REF --target-import-revision IMPORT_TIP --target-revision CURRENT_TARGET_TIP`
 - Use the actually observed current revisions, not blindly the old plan labels. Both commands are read-only and refuse active claims, changed source/target, archive mismatch or changed candidate data. The comparison does not prove independent restore provenance, permissions or writer freeze. Confirm these separately; see the [recovery playbook](../playbooks/recovery.md).
 - For rollback, a changed target revision is refused even if its export matches. If target work advanced, preserve it and prepare a fresh reverse migration instead. No automatic switch, restore or credential change.
+
+## Maintainer gap lookup
+
+- Read-only: `python3 tools/workspace.py roadmap --capability registry.sheets` (omit capability for all).
+- Update the one maintained source, `catalog/roadmap.json`; use exact public evidence and remaining proof. Regenerate with `python3 tools/workspace.py roadmap --write`; ordinary `check` refuses stale generated view.
+- This is public improvement navigation, not a private registry or new authorization. Bounded verification and remaining scope coexist; related links are not dependencies.

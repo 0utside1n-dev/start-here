@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path, PurePosixPath
+from urllib.parse import urlsplit
 import re
 import sys
 
@@ -530,8 +531,12 @@ def bundle_revision(manifest):
     return pin_set({key: manifest[key] for key in ("catalog_version", "selected", "source_revision", "files")})
 
 
-def bundle_source_paths(caps, mods, chosen):
+def bundle_source_paths(caps, mods, chosen, root=ROOT):
     paths = set(BUNDLE_BASE)
+    # Keep prior bundle layouts verifiable; the generated maintainer roadmap is new at 0.12.
+    version = read_json(root / "catalog/capabilities.json").get("catalog_version","0.1")
+    if tuple(map(int, version.split("."))) >= (0, 12):
+        paths.update(("ROADMAP.md","catalog/roadmap.json"))
     paths.update(c["recipe"] for c in caps.values())
     paths.update(m["path"] for m in mods.values())
     for cid in chosen:
@@ -543,7 +548,7 @@ def install_bundle(root=ROOT, selected=("workspace.core",)):
     """Copy a version-pinned offline reference library and only selected executable packages."""
     caps, mods = catalog(root)
     chosen = selection_closure(selected, caps)
-    paths = bundle_source_paths(caps, mods, chosen)
+    paths = bundle_source_paths(caps, mods, chosen, root)
     contents = {path: safe_path(root, path).read_bytes() for path in sorted(paths)}
     # All docs resolve locally, but availability of docs is not installation or qualification.
     entries = [{**m, "sha256": sha256(contents[m["path"]])} for m in mods.values() if set(m["requires"]) <= set(chosen)]
@@ -591,7 +596,7 @@ def verify_bundle(path, expected_revision=None):
     version = read_json(root / "catalog/capabilities.json").get("catalog_version", "0.1")
     if manifest["catalog_version"] != version:
         raise ValueError("Bundle catalog version mismatch")
-    expected_sources = bundle_source_paths(caps, mods, chosen)
+    expected_sources = bundle_source_paths(caps, mods, chosen, root)
     aliases = {name for name in ("workspace.py", "registry.py") if "tools/" + name in expected_sources}
     if set(sources) != expected_sources or set(pins) != expected_sources | aliases | {"modules.json"}:
         raise ValueError("Bundle source or selected payload set mismatch")
@@ -914,6 +919,75 @@ def session_plan(data, task_id, actor, action="session_start", index_path=None):
             "authority": "Snapshot inspection only. Reopen actual authority, verify identity/claim and interpret exact owner decisions; no permission or completion inferred.",
             "mutation": "none"}
 
+GAP_STATES = {"open", "partial", "verified-bounded"}
+
+
+def roadmap(root=ROOT, capability=None):
+    """Read one canonical maintainer roadmap; never confuse it with consumer task authority."""
+    caps, _ = catalog(root)
+    obj = read_json(root / "catalog/roadmap.json")
+    if (not isinstance(obj, dict) or obj.get("schema_version") != "0.1"
+        or not isinstance(obj.get("purpose"), str) or not obj["purpose"].strip()
+        or not isinstance(obj.get("gaps"), list) or not obj["gaps"]):
+        raise ValueError("Invalid roadmap schema")
+    seen, gaps = set(), obj["gaps"]
+    for g in gaps:
+        if not isinstance(g, dict) or not all(isinstance(g.get(k), str) and g[k].strip()
+            for k in ("id","outcome","observed","remaining","next_proof","owner_role","reopen_when")):
+            raise ValueError("Incomplete roadmap entry")
+        cid = g["id"]
+        if not re.fullmatch(r"G[0-9]{2,}", cid) or cid in seen or g.get("state") not in GAP_STATES:
+            raise ValueError("Invalid or duplicate roadmap gap")
+        seen.add(cid)
+        targets = g.get("capabilities")
+        if (not isinstance(targets, list) or not targets or not all(isinstance(x,str) for x in targets)
+            or set(targets)-set(caps) or len(set(targets)) != len(targets)):
+            raise ValueError("Invalid roadmap capability: " + cid)
+        evidence = g.get("evidence")
+        if not isinstance(evidence, list) or not evidence:
+            raise ValueError("Missing roadmap evidence or lead: " + cid)
+        for e in evidence:
+            if not isinstance(e, dict) or not isinstance(e.get("locator"), str):
+                raise ValueError("Invalid roadmap source")
+            if e.get("kind") == "kit-path":
+                safe_path(root,e["locator"])
+            elif e.get("kind") in {"public-release","public-source"}:
+                u=urlsplit(e["locator"])
+                if u.scheme!="https" or not u.netloc or u.username or u.password or u.query or u.fragment:
+                    raise ValueError("Invalid public evidence locator")
+            else:
+                raise ValueError("Invalid roadmap evidence kind")
+    for g in gaps:
+        related=g.get("related")
+        if (not isinstance(related,list) or not all(isinstance(x,str) for x in related)
+            or set(related)-seen or g["id"] in related or len(related)!=len(set(related))):
+            raise ValueError("Invalid related roadmap gaps: " + g["id"])
+    if capability is not None and capability not in caps:
+        raise ValueError("Unknown roadmap capability")
+    selected = [g for g in gaps if capability is None or capability in g["capabilities"]]
+    return {"schema_version": "0.1", "purpose": obj["purpose"], "capability": capability,
+            "gaps": selected, "authority":"Maintainer evidence navigation, not permissions, claims, actual access or a consumer maturity gate.",
+            "mutation": "none"}
+
+
+def render_roadmap(root=ROOT):
+    data=roadmap(root)
+    lines=["# Maintainer roadmap — evidence and remaining proof", "",
+           "- Canonical source: [catalog/roadmap.json](catalog/roadmap.json); this view is generated.",
+           "- Read [current qualification status](STATUS.md) for evidence details. These are public kit improvement gaps, not a user's task registry or compulsory steps.",
+           "- Verified-bounded = an observed scoped increment, not general adoption. Related gaps are links for context, not prerequisites.", ""]
+    for g in data["gaps"]:
+        evidence=" · ".join("["+e["locator"].split("/")[-1]+"]("+e["locator"]+")" for e in g["evidence"])
+        lines.extend(['<a id="'+g["id"].lower()+'"></a>', "", "## "+g["id"]+" — "+g["outcome"], "",
+                     "- State: **"+g["state"]+"**",
+                     "- Capabilities: "+", ".join("`"+x+"`" for x in g["capabilities"]),
+                     "- Observed: "+g["observed"],"- Evidence / lead: "+evidence,
+                     "- Remaining: "+g["remaining"],"- Next proof: "+g["next_proof"],
+                     "- Related: "+(", ".join("["+x+"](#"+x.lower()+")" for x in g["related"]) or "none"),
+                     "- Owner: "+g["owner_role"],"- Reopen when: "+g["reopen_when"],""])
+    return "\n".join(lines).rstrip()+"\n"
+
+
 def render_index(root=ROOT):
     caps, mods = catalog(root)
     modern = "module_defaults" in read_json(root / "catalog/capabilities.json")
@@ -1010,6 +1084,9 @@ def check(root=ROOT):
     caps, mods = catalog(root)
     if (root / "catalog/index.md").read_text() != render_index(root):
         raise ValueError("Catalog drift; regenerate")
+    version=read_json(root / "catalog/capabilities.json").get("catalog_version","0.1")
+    if tuple(map(int,version.split("."))) >= (0,12) and (root / "ROADMAP.md").read_text() != render_roadmap(root):
+        raise ValueError("Roadmap drift; regenerate")
     # Relative Markdown links in public materials must resolve. External availability is not inferred.
     for file in root.rglob("*.md"):
         if "__pycache__" in file.parts or ".git" in file.parts:
@@ -1029,6 +1106,7 @@ def main():
     subs = parser.add_subparsers(dest="command", required=True)
     subs.add_parser("check")
     p = subs.add_parser("catalog"); p.add_argument("--write", action="store_true")
+    p = subs.add_parser("roadmap"); p.add_argument("--write",action="store_true"); p.add_argument("--capability")
     p = subs.add_parser("plan"); p.add_argument("target"); p.add_argument("--action", choices=sorted(ACTIONS), default="session_start"); p.add_argument("--profile", type=Path); p.add_argument("--operation-context", type=Path)
     p = subs.add_parser("generate"); p.add_argument("--destination", type=Path, required=True); p.add_argument("--name", required=True); p.add_argument("--apply", action="store_true"); p.add_argument("--route", choices=["files", "repo"], default="files"); p.add_argument("--select", action="append", default=[])
     p = subs.add_parser("doctor"); p.add_argument("destination", type=Path); p.add_argument("--expected-revision"); p.add_argument("--action", choices=sorted(ACTIONS), default="session_start"); p.add_argument("--operation-context", type=Path)
@@ -1066,7 +1144,15 @@ def main():
             else:
                 print(content, end="")
             return 0
-        if args.command == "check": result = check()
+        if args.command == "roadmap":
+            if args.write:
+                if args.capability:
+                    raise ValueError("Cannot write a filtered roadmap")
+                (ROOT / "ROADMAP.md").write_text(render_roadmap(),encoding="utf-8")
+                print("Roadmap regenerated.")
+                return 0
+            result = roadmap(capability=args.capability)
+        elif args.command == "check": result = check()
         elif args.command == "plan": result = plan(args.target, args.action, read_json(args.profile) if args.profile else None, current=read_json(args.operation_context) if args.operation_context else None)
         elif args.command == "verify": result = verify_records(read_json(args.records))
         elif args.command == "session": result = session_plan(read_json(args.records), args.task, args.actor,args.action,args.index)

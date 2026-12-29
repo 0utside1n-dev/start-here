@@ -43,6 +43,7 @@ If the full kit is already available, the [optional entry resolver](tools/README
 - Independent entry points; one authoritative store at a time.
 - Native connections and Composio are optional; no connector is assumed.
 - Public kit ≠ private workspace. Keep user records, credentials and data private.
+- [Maintainer roadmap](ROADMAP.md): verified bounded increments, open gaps, evidence and next proof; never a prerequisite ladder.
 - [Qualification status](STATUS.md): locally tested, connected synthetic tests, and unqualified remote/provider routes are distinguished.
 
 ## Explore
