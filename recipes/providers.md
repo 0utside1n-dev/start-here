@@ -11,6 +11,7 @@
 2. Discover the actual host: does it support projects, saved files, file reads/writes, a shell, Git or connected apps?
    - Inspect actual permissions and destination; do not infer access from a product name, documentation, another session, or a successful read.
    - No new account, connector, paid plan, install or grant is needed for the manual path.
+   - An offline reference bundle can document a route without including its executable package. Compare the current host, redacted account identity, target, route and scope against the exact versioned receipt; see [offline helper](../tools/README.md). Old connection evidence is not permission.
 3. Keep project-specific rules in one private START-HERE.md. A provider instruction is a short pointer, not a second rules system.
    - Keep records and decisions outside the reusable public kit.
 4. Confirm privacy and scope before putting a private record into any provider's project, file library or connector.

@@ -38,7 +38,7 @@ flowchart TD
 - Worker: compatible gateway, deployment (new install only), recoverable backup, service role and transactional claims; no forced Git/Sheets.
 - Collaboration: explicit assignments, task claims and receipts; optional inbox and qualified transport.
 - Dependencies: machine source `catalog/capabilities.json`; levels descriptive only.
-- Install-state: private profile; actual observations by scope/version/target; revocation or stale observation limits affected route only.
+- Install-state: private profile; structured effect observations by host/account/target/route/scope/version/action/time, compared to separately supplied current context; revocation or stale observation limits affected route only. Offline source and selected payloads are content-pinned separately from operation evidence.
 
 ## Lifecycle
 

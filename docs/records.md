@@ -47,7 +47,7 @@
 | Handoff | id, task, time, actor, event, verified, evidence, open, next, authority | operation/revision, claim disposition, consumer receipt, corrections |
 | Decision | id, time, owner_words, scope, status | owner source, interpreted/proposed, supersedes, exact approval conditions |
 | Context | id, path, purpose, read_when (text or list), version | kind, status, supersedes (ID or list), source pin/hash, provenance, fallback |
-| Profile | schema_version, workspace, authoritative_store, selected, observations, destinations | capability evidence, target, capability_version, tested actions |
+| Profile | schema_version, workspace, authoritative_store, selected, observations, destinations | structured qualification receipt: host/account/target/route/scope, capability version, tested actions, check and expiry times, expected/actual effect, result; legacy text is historical |
 
 - Legacy-compatible: optional extra fields remain optional; basic format version unchanged.
 - Readiness: not_started, no owner/claim/blocker, every explicit dependency done with evidence.

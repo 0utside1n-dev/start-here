@@ -9,9 +9,13 @@
 - Inspect current task (read-only): `python3 tools/workspace.py session examples/event.json T-002 --actor session-two --action session_start`
   - Output: readiness/claim review candidate, dependency gaps, scoped decision pointers, relevant context, other ready tasks, applicable installed modules if index supplied.
   - No claim, authorization, current remote state or permission inferred.
-- Generate copies: kernel, selected operational playbooks, task/evidence templates and SHA-256-pinned module index in .start-here.
+- Generate a locally navigable reference in `.start-here`: full documentation/catalog and selected executable payloads, plus a content-addressed source and bundle manifest. All links within the reference work offline.
+  - Optional repeatable `--select CAPABILITY_ID` includes that capability and its true dependencies. For example `--select registry.worker.install` includes local Worker source, not a deployment or a configured service. Direct adoption does not need the deployment payload.
+  - `python3 .start-here/workspace.py verify-bundle .start-here --expected-revision PIN_FROM_GENERATION` compares bytes and a previously recorded pin. Omit the expected pin for consistency only. The content snapshot identifies copied source bytes, not a claim about a Git commit or source authenticity.
+  - Documentation is included for discovery even when its executable payload is not selected. Run commands documented relative to the kit root from `.start-here`; use absolute paths for private data or run the compatibility entry from the private workspace. Never put private records in the reference bundle.
+  - The selected capabilities do not change authoritative storage or create operation receipts. Existing folders are not overwritten; no incremental upgrade or remote setup is implied.
   - From generated private folder use `python3 .start-here/workspace.py session records.json TASK_ID --actor SESSION_ID --index .start-here/modules.json` (Git route: pass a verified current export).
-  - Changed applicable kernel/module → stop selection; reconcile source/version; no automatic overwrite.
+  - A full installed bundle is verified before selecting procedures. Changed bundle source/index → stop selection; reconcile source/version; no automatic overwrite. Legacy index-only folders still check their kernel and applicable module pins, but do not have full-bundle integrity.
 - Verify portable records: `python3 tools/workspace.py verify ./workspace-private/records.json`
 - Diagnose a saved profile: `python3 tools/workspace.py plan storage.files --profile ./workspace-private/profile.json --action save`
 - Export/recover local data: copy the complete private folder to separate private storage; validate records before adopting.
@@ -21,7 +25,9 @@
 
 - Manual route: copy `START-HERE.md` alone or create files from `templates/`.
   - The helper is optional, not a provider installer.
-  - Catalog status denotes package development; profile observations denote actual recorded checks, not permissions. The planner distinguishes historical verified receipts from action/target/version-matched receipts. Recheck actual current access.
+  - Catalog status denotes package development; profile observations denote actual recorded checks, not permissions. The planner distinguishes historical receipts from current-context-scoped recorded effects. Recheck actual current access.
+  - Supply a **separately observed current** mapping with `--operation-context PRIVATE_CURRENT_CONTEXT.json`. For each capability include `host`, `account` (stable redacted identity), `target`, `route`, `scope` as nonempty exact labels. Do not copy them blindly from an old receipt. The same alias under a changed account is not a match.
+  - A `verified` observation's `receipt` object contains these five fields plus `id`, `capability_version`, `actions` (list of exact tested actions), `checked_at`, `expires_at` (timezone-aware ISO timestamps), `expected`, `actual`, `result: "pass"`. Choose validity appropriate to the actual check; no credential material. Historical string receipts are retained for traceability but never qualify a current operation. Missing, mismatched, expired, revoked or future-dated evidence does not qualify; keep the simpler route or recheck the actual operation. This is effect matching, not live authorization.
   - External setup scripts will be added as routes are qualified.
 
 ## Optional repository registry

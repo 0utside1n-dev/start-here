@@ -2,6 +2,7 @@
 """Offline capability planner, catalog renderer, record validator and fresh-folder generator."""
 import argparse
 import hashlib
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
@@ -57,58 +58,115 @@ def dependencies(target, caps):
     walk(target)
     return ordered
 
+RECEIPT_CONTEXT = ("host", "account", "target", "route", "scope")
+
+
+def aware_time(value):
+    if not isinstance(value, str):
+        raise ValueError("Receipt time must be timezone-aware text")
+    dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if dt.utcoffset() is None:
+        raise ValueError("Receipt time requires timezone")
+    return dt
+
+
+def validate_qualification(receipt):
+    fields = RECEIPT_CONTEXT + ("id", "capability_version", "expected", "actual")
+    if not isinstance(receipt, dict) or not all(isinstance(receipt.get(k), str) and receipt[k].strip() for k in fields):
+        raise ValueError("Incomplete structured qualification receipt")
+    actions = receipt.get("actions")
+    if not isinstance(actions, list) or not actions or any(not isinstance(a, str) or a not in ACTIONS for a in actions):
+        raise ValueError("Invalid qualification actions")
+    if len(set(actions)) != len(actions) or receipt.get("result") != "pass":
+        raise ValueError("Qualification must record a passing exact check")
+    checked, expires = aware_time(receipt.get("checked_at")), aware_time(receipt.get("expires_at"))
+    if expires <= checked:
+        raise ValueError("Receipt expiry must follow check time")
+    return checked, expires
+
+
 def validate_profile(profile, caps):
     if profile.get("schema_version") != "0.1" or profile.get("authoritative_store") not in {"manual", "files", "sheets", "worker", "github", "git"}:
         raise ValueError("Invalid profile schema/store")
-    if set(profile.get("selected", [])) - set(caps):
-        raise ValueError("Unknown selected capability")
-    for cid, observation in profile.get("observations", {}).items():
-        if cid not in caps or observation.get("state") not in STATES:
+    selected = profile.get("selected", [])
+    if not isinstance(selected, list) or any(not isinstance(c, str) or c not in caps for c in selected) or len(set(selected)) != len(selected):
+        raise ValueError("Invalid selected capabilities")
+    observations = profile.get("observations", {})
+    if not isinstance(observations, dict):
+        raise ValueError("Invalid profile observations")
+    for cid, observation in observations.items():
+        if cid not in caps or not isinstance(observation, dict) or observation.get("state") not in STATES:
             raise ValueError(f"Invalid observation {cid}")
-        if observation["state"] == "verified" and not observation.get("receipt"):
-            raise ValueError(f"Verified without receipt: {cid}")
+        if observation["state"] == "verified":
+            receipt = observation.get("receipt")
+            if isinstance(receipt, dict):
+                validate_qualification(receipt)
+            elif not isinstance(receipt, str) or not receipt.strip():
+                raise ValueError(f"Verified without receipt: {cid}")
     return profile
 
-def observation_matches(cid, observation, cap, profile, action):
-    """Match recorded test scope; never infer present access or authorization."""
+
+def observation_matches(cid, observation, cap, profile, action, current, now):
+    """Match a recorded effect to separately supplied current operation context, not authorization."""
     if not observation or observation.get("state") != "verified":
         return False, (observation or {}).get("state", "missing")
+    receipt = observation.get("receipt")
+    if not isinstance(receipt, dict):
+        return False, "historical unscoped receipt; requalify, do not infer access"
+    checked, expires = validate_qualification(receipt)
+    if not checked <= now < expires:
+        return False, "receipt stale or not yet valid"
+    if receipt["capability_version"] != cap.get("version", "0.1"):
+        return False, "capability version changed"
+    if action not in receipt["actions"]:
+        return False, "action not tested"
     target = profile.get("destinations", {}).get(cid)
     if cid == "workspace.core" and target is None:
         target = profile.get("workspace")
-    if not isinstance(target, str) or not target or observation.get("target") != target:
-        return False, "target missing or changed"
-    if observation.get("capability_version") != cap.get("version", "0.1"):
-        return False, "capability version missing or changed"
-    actions = observation.get("actions")
-    if not isinstance(actions, list) or action not in actions:
-        return False, "action not tested"
-    return True, "recorded receipt matches declared target, version and action; recheck current access"
+    if not isinstance(target, str) or not target or receipt["target"] != target:
+        return False, "declared destination missing or changed"
+    context = current.get(cid)
+    if not isinstance(context, dict) or any(not isinstance(context.get(k), str) or not context[k].strip() for k in RECEIPT_CONTEXT):
+        return False, "current host/account/target/route/scope not supplied"
+    for k in RECEIPT_CONTEXT:
+        if context[k] != receipt[k]:
+            return False, "current " + k + " changed"
+    return True, "recorded passing effect matches supplied current context, version, action and validity; recheck actual access and authority"
 
-def plan(target, action, profile=None, root=ROOT):
+
+def plan(target, action, profile=None, root=ROOT, current=None, now=None):
     caps, mods = catalog(root)
     profile = validate_profile(profile or read_json(root / "templates/profile.json"), caps)
+    current = {} if current is None else current
+    if not isinstance(current, dict) or set(current) - set(caps):
+        raise ValueError("Invalid current operation context")
+    now = datetime.now(timezone.utc) if now is None else now
+    if now.utcoffset() is None:
+        raise ValueError("Current time requires timezone")
     required = dependencies(target, caps)
     observations = profile.get("observations", {})
-    chosen = set(required) | set(profile["selected"])
-    # Revoked/unavailable optional routes only load on route diagnosis or explicit selection.
+    all_chosen = selection_closure(required + profile["selected"], caps)
     diagnostic = action in {"diagnose", "recover", "revoke", "connect", "capability_change"}
-    if not diagnostic:
-        chosen -= {c for c in chosen - set(required)
-                   if observations.get(c, {}).get("state") in {"revoked", "unavailable"}}
-    matches = {c: observation_matches(c, observations.get(c), caps[c], profile, action)
-               for c in sorted(set(required) | set(profile["selected"]))}
+    revoked = {c for c in all_chosen if observations.get(c, {}).get("state") in {"revoked", "unavailable"}}
+    # Keep explicitly requested route visible for repair, but don't present unrelated revoked chains as ordinary selections.
+    chosen = set(all_chosen if diagnostic else required + [c for c in all_chosen if not set(dependencies(c, caps)) & revoked])
+    matches = {c: observation_matches(c, observations.get(c), caps[c], profile, action, current, now) for c in all_chosen}
     eligible_modules = [m["path"] for m in mods.values()
                         if action in m["triggers"] and set(m["requires"]) <= chosen]
+    bundle = verify_bundle(root) if (root / "bundle.json").is_file() else None
     return {"target": target, "package_status": caps[target]["status"], "recipe": caps[target]["recipe"],
-            "required_order": required, "optional": caps[target]["optional"],
+            "required_order": required, "optional": caps[target]["optional"], "navigation_capabilities": sorted(chosen),
+            "local_bundle": {"revision": bundle["bundle_revision"], "selected": bundle["selected"],
+                             "unbundled_required": [c for c in required if c not in bundle["selected"]]} if bundle else None,
             "verified_with_recorded_receipt": [c for c in required if observations.get(c, {}).get("state") == "verified"],
             "matched_receipts": [c for c in required if matches[c][0]],
             "unverified_or_missing": [c for c in required if not matches[c][0]],
             "observation_checks": {c: reason for c, (_, reason) in matches.items()},
             "read_for_action": list(dict.fromkeys(eligible_modules)),
-            "authority": "Recorded observations are not permissions or current access. Check actual action, target, scope and applicable safeguards.",
+            "operation_qualification": "recorded_scope_matches" if all(matches[c][0] for c in required) else "unverified_or_mismatched",
+            "authority": "Documentation and recorded observations are not permissions or current access. Check actual action, target, scope and applicable safeguards.",
             "mutation": "none"}
+
 
 CONTEXT_ACTIVE = {"adopted", "active", "in_use", "in use"}
 CONTEXT_CANDIDATE = {"candidate", "draft", "proposed"}
@@ -202,31 +260,123 @@ def verify_records(data):
              and all(tasks[d]["status"] == "done" for d in t["depends_on"])]
     return {"records": {k: len(data[k]) for k in ("tasks", "handoffs", "decisions", "context")}, "ready": ready}
 
-def install_core(root=ROOT):
-    """Pin copied operating modules; preserve one source catalog and exact byte hashes."""
-    _, mods = catalog(root)
-    contents = {"START-HERE.md": (root / "START-HERE.md").read_text(),
-                "workspace.py": (root / "tools/workspace.py").read_text()}
-    entries = []
-    for m in mods.values():
-        if m["requires"] == ["workspace.core"] and m["kind"] in {"context", "playbook", "template", "workflow"} and (
-            m["path"].startswith("playbooks/") or m["path"].startswith("templates/")
-        ):
-            path = m["path"]
-            content = (root / path).read_text()
-            contents[path] = content
-            entries.append({**m, "sha256": hashlib.sha256(content.encode("utf-8")).hexdigest()})
-    contents["modules.json"] = json.dumps({"schema_version": "0.1", "catalog_version": read_json(root / "catalog/capabilities.json").get("catalog_version","0.1"),
-        "kernel_sha256": hashlib.sha256(contents["START-HERE.md"].encode("utf-8")).hexdigest(),
-        "modules": entries}, indent=2) + "\n"
+# Only generic source paths are eligible. Private workspace records are never copied.
+BUNDLE_BASE = ("README.md", "START-HERE.md", "STATUS.md", "AGENTS.md", "CONTRIBUTING.md", "SECURITY.md", "LICENSE",
+               "assets/architecture.png", "tools/README.md", "tools/workspace.py", "worker/README.md",
+               "catalog/capabilities.json", "catalog/index.md", "docs/approach.md", "docs/architecture.md", "docs/records.md",
+               "examples/event.json", "examples/first-handoff.md", "examples/operation.json", "templates/profile.json",
+               "templates/workspace-start.md", "templates/workspace-agent.md", "templates/repo-start.md", "templates/repo-agent.md",
+               "templates/sheets-manual.md")
+BUNDLE_CODE = {
+    "registry.repo": ("tools/registry.py",),
+    "registry.sheets": ("tools/sheets_registry.py",),
+    "collaboration.local-inbox": ("tools/inbox.py",),
+    "registry.worker.install": ("worker/.gitignore", "worker/migrations/0001_registry.sql", "worker/records.mjs", "worker/sql.mjs",
+                                "worker/test.mjs", "worker/verify-history.mjs", "worker/worker.mjs", "worker/wrangler.example.jsonc",
+                                "tests/test_worker_sql.py"),
+}
+
+
+def selection_closure(selected, caps):
+    return list(dict.fromkeys(needed for cid in selected for needed in dependencies(cid, caps)))
+
+
+def sha256(content):
+    return hashlib.sha256(content).hexdigest()
+
+
+def pin_set(entries):
+    return "sha256:" + sha256(json.dumps(entries, sort_keys=True, separators=(",", ":")).encode("utf-8"))
+
+
+def bundle_revision(manifest):
+    return pin_set({key: manifest[key] for key in ("catalog_version", "selected", "source_revision", "files")})
+
+
+def bundle_source_paths(caps, mods, chosen):
+    paths = set(BUNDLE_BASE)
+    paths.update(c["recipe"] for c in caps.values())
+    paths.update(m["path"] for m in mods.values())
+    for cid in chosen:
+        paths.update(BUNDLE_CODE.get(cid, ()))
+    return paths
+
+
+def install_bundle(root=ROOT, selected=("workspace.core",)):
+    """Copy a version-pinned offline reference library and only selected executable packages."""
+    caps, mods = catalog(root)
+    chosen = selection_closure(selected, caps)
+    paths = bundle_source_paths(caps, mods, chosen)
+    contents = {path: safe_path(root, path).read_bytes() for path in sorted(paths)}
+    # All docs resolve locally, but availability of docs is not installation or qualification.
+    entries = [{**m, "sha256": sha256(contents[m["path"]])} for m in mods.values() if set(m["requires"]) <= set(chosen)]
+    version = read_json(root / "catalog/capabilities.json").get("catalog_version", "0.1")
+    source_pins = {path: sha256(content) for path, content in contents.items()}
+    contents["modules.json"] = (json.dumps({"schema_version": "0.2", "catalog_version": version,
+        "kernel_sha256": sha256(contents["START-HERE.md"]), "modules": entries}, indent=2) + "\n").encode()
+    # Preserve existing invocation paths without duplicating source implementations.
+    for name in ("workspace.py", "registry.py"):
+        if "tools/" + name in contents:
+            contents[name] = ("# Generated compatibility entry; canonical source is tools/\n"
+                "from pathlib import Path\nimport runpy, sys\n"
+                "tools = Path(__file__).resolve().parent / 'tools'\nsys.path.insert(0, str(tools))\n"
+                f"runpy.run_path(str(tools / {name!r}), run_name='__main__')\n").encode()
+    pins = {path: sha256(content) for path, content in contents.items()}
+    manifest = {"schema_version": "0.1", "catalog_version": version, "selected": chosen,
+                "source": "public starter source snapshot", "source_revision": pin_set(source_pins),
+                "source_files": source_pins, "files": pins,
+                "qualification": "Local content pins only; no connector, deployment, authority or live operation verified."}
+    manifest["bundle_revision"] = bundle_revision(manifest)
+    contents["bundle.json"] = (json.dumps(manifest, indent=2) + "\n").encode()
     return {".start-here/" + k: v for k, v in contents.items()}
+
+
+def verify_bundle(path, expected_revision=None):
+    root = Path(path).resolve()
+    manifest = read_json(root / "bundle.json")
+    if manifest.get("schema_version") != "0.1":
+        raise ValueError("Unsupported bundle manifest")
+    pins = manifest["files"]
+    sources = manifest["source_files"]
+    if not pins or not sources or any(pins.get(p) != h for p, h in sources.items()):
+        raise ValueError("Bundle source pins inconsistent")
+    if bundle_revision(manifest) != manifest["bundle_revision"] or pin_set(sources) != manifest["source_revision"]:
+        raise ValueError("Bundle manifest drift")
+    if expected_revision and manifest["bundle_revision"] != expected_revision:
+        raise ValueError("Bundle does not match expected revision")
+    for relative, digest in pins.items():
+        if sha256(safe_path(root, relative).read_bytes()) != digest:
+            raise ValueError("Bundle file drift: " + relative)
+    caps, mods = catalog(root)
+    chosen = manifest["selected"]
+    if selection_closure(chosen, caps) != chosen:
+        raise ValueError("Bundle selection is not dependency closed")
+    version = read_json(root / "catalog/capabilities.json").get("catalog_version", "0.1")
+    if manifest["catalog_version"] != version:
+        raise ValueError("Bundle catalog version mismatch")
+    expected_sources = bundle_source_paths(caps, mods, chosen)
+    aliases = {name for name in ("workspace.py", "registry.py") if "tools/" + name in expected_sources}
+    if set(sources) != expected_sources or set(pins) != expected_sources | aliases | {"modules.json"}:
+        raise ValueError("Bundle source or selected payload set mismatch")
+    expected_index = {"schema_version": "0.2", "catalog_version": version, "kernel_sha256": sources["START-HERE.md"],
+                      "modules": [{**m, "sha256": sources[m["path"]]} for m in mods.values() if set(m["requires"]) <= set(chosen)]}
+    if read_json(root / "modules.json") != expected_index:
+        raise ValueError("Bundle module selection or metadata mismatch")
+    return {"bundle_revision": manifest["bundle_revision"], "source_revision": manifest["source_revision"],
+            "selected": manifest["selected"], "files": len(pins), "verified": True,
+            "authority": "Content consistency, not source authenticity or operation qualification."}
+
 
 def installed_context(index_path, action):
     """Read-only selection; refuse missing, escaped or changed installed source."""
     index_path = Path(index_path).resolve()
     index = read_json(index_path)
     root = index_path.parent
-    if index.get("schema_version") != "0.1":
+    # New bundles must verify their full index and pins before selecting authoritative guidance.
+    # Legacy index-only folders remain readable; they lack an independently checkable full bundle.
+    if index.get("schema_version") == "0.2" or (root / "bundle.json").exists():
+        verify_bundle(root)
+    elif index.get("schema_version") != "0.1":
         raise ValueError("Unsupported installed module index")
     kernel = safe_path(root, "START-HERE.md")
     if hashlib.sha256(kernel.read_bytes()).hexdigest() != index["kernel_sha256"]:
@@ -313,7 +463,7 @@ def render_index(root=ROOT):
         lines.append(f"| [{m['title']}](../{m['path']}) | {m['kind']} | {', '.join(m['triggers'])} | {m['version']} |")
     return "\n".join(lines) + "\n"
 
-def generate(dest, name, apply=False, root=ROOT, route="files"):
+def generate(dest, name, apply=False, root=ROOT, route="files", selected=()):
     dest = Path(dest).absolute()
     if not name.strip():
         raise ValueError("Workspace name required")
@@ -337,32 +487,30 @@ def generate(dest, name, apply=False, root=ROOT, route="files"):
             "profile.json": json.dumps(profile, indent=2) + "\n",
             "registry/base.json": json.dumps(records, indent=2) + "\n",
             "registry/events/.gitkeep": "",
-            ".start-here/registry.py": (root / "tools/registry.py").read_text(),
-            ".start-here/workspace.py": (root / "tools/workspace.py").read_text(),
-            ".start-here/git-registry.md": (root / "docs/git-registry.md").read_text().replace("python3 tools/registry.py", "python3 .start-here/registry.py"),
-            ".start-here/records.md": (root / "docs/records.md").read_text().replace(
-                "(sheets-registry.md)", "(https://github.com/0utside1n-dev/start-here/blob/main/docs/sheets-registry.md)"),
-            ".start-here/github-connected-registry.md": (root / "docs/github-connected-registry.md").read_text()
-                .replace("python3 tools/registry.py", "python3 .start-here/registry.py")
-                .replace("(../tools/README.md)", "(https://github.com/0utside1n-dev/start-here/blob/main/tools/README.md)")
-                .replace("(../recipes/composio.md)", "(https://github.com/0utside1n-dev/start-here/blob/main/recipes/composio.md)"),
             ".gitignore": "__pycache__/\n*.pyc\n*.sqlite\n*.sqlite-*\n*.db\n*.db-*\n.env\n.env.*\nstaged/\n",
         }
     elif route != "files":
         raise ValueError("Unknown workspace route")
-    contents.update(install_core(root))
-    result = {"destination": str(dest), "files": list(contents), "applied": False, "verified": False}
+    caps, _ = catalog(root)
+    profile["selected"] = selection_closure(profile["selected"] + list(selected), caps)
+    contents["profile.json"] = json.dumps(profile, indent=2) + "\n"
+    contents = {k: v.encode("utf-8") for k, v in contents.items()}
+    contents.update(install_bundle(root, profile["selected"]))
+    manifest = json.loads(contents[".start-here/bundle.json"])
+    result = {"destination": str(dest), "files": list(contents), "applied": False, "verified": False,
+              "bundle_revision": manifest["bundle_revision"], "selected": profile["selected"]}
     if apply:
         dest.mkdir(mode=0o700, exist_ok=False)
         for file, content in contents.items():
             (dest / file).parent.mkdir(parents=True, exist_ok=True)
-            with (dest / file).open("x", encoding="utf-8", newline="\n") as out:
+            with (dest / file).open("xb") as out:
                 out.write(content)
         result["applied"] = True
-        result["verified"] = all((dest / k).read_text(encoding="utf-8") == v for k, v in contents.items())
+        result["verified"] = all((dest / k).read_bytes() == v for k, v in contents.items())
         if not result["verified"]:
             raise ValueError("Readback mismatch; preserve partial state")
         verify_records(read_json(dest / ("registry/base.json" if route == "repo" else "records.json")))
+        verify_bundle(dest / ".start-here", manifest["bundle_revision"])
     return result
 
 def check(root=ROOT):
@@ -388,8 +536,9 @@ def main():
     subs = parser.add_subparsers(dest="command", required=True)
     subs.add_parser("check")
     p = subs.add_parser("catalog"); p.add_argument("--write", action="store_true")
-    p = subs.add_parser("plan"); p.add_argument("target"); p.add_argument("--action", choices=sorted(ACTIONS), default="session_start"); p.add_argument("--profile", type=Path)
-    p = subs.add_parser("generate"); p.add_argument("--destination", type=Path, required=True); p.add_argument("--name", required=True); p.add_argument("--apply", action="store_true"); p.add_argument("--route", choices=["files", "repo"], default="files")
+    p = subs.add_parser("plan"); p.add_argument("target"); p.add_argument("--action", choices=sorted(ACTIONS), default="session_start"); p.add_argument("--profile", type=Path); p.add_argument("--operation-context", type=Path)
+    p = subs.add_parser("generate"); p.add_argument("--destination", type=Path, required=True); p.add_argument("--name", required=True); p.add_argument("--apply", action="store_true"); p.add_argument("--route", choices=["files", "repo"], default="files"); p.add_argument("--select", action="append", default=[])
+    p = subs.add_parser("verify-bundle"); p.add_argument("path", type=Path); p.add_argument("--expected-revision")
     p = subs.add_parser("verify"); p.add_argument("records", type=Path)
     p = subs.add_parser("session"); p.add_argument("records", type=Path); p.add_argument("task"); p.add_argument("--actor", required=True); p.add_argument("--action", choices=sorted(ACTIONS), default="session_start"); p.add_argument("--index", type=Path)
     args = parser.parse_args()
@@ -403,10 +552,11 @@ def main():
                 print(content, end="")
             return 0
         if args.command == "check": result = check()
-        elif args.command == "plan": result = plan(args.target, args.action, read_json(args.profile) if args.profile else None)
+        elif args.command == "plan": result = plan(args.target, args.action, read_json(args.profile) if args.profile else None, current=read_json(args.operation_context) if args.operation_context else None)
         elif args.command == "verify": result = verify_records(read_json(args.records))
         elif args.command == "session": result = session_plan(read_json(args.records), args.task, args.actor,args.action,args.index)
-        else: result = generate(args.destination, args.name, args.apply, route=args.route)
+        elif args.command == "verify-bundle": result = verify_bundle(args.path, args.expected_revision)
+        else: result = generate(args.destination, args.name, args.apply, route=args.route, selected=args.select)
         print(json.dumps(result, indent=2))
         return 0
     except (ValueError, OSError, KeyError, TypeError) as exc:
