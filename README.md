@@ -37,7 +37,7 @@ If the full kit is already available, the [optional entry resolver](tools/README
 | 1 · Private files / project | Durable rules and context | [Files](recipes/files.md) |
 | 2 · Git / SQLite | History, claims, dependencies, portable views | [Git registry](recipes/repo-registry.md) |
 | 3 · Sheets / Drive / Composio | Shared overview, optional connectors | [Sheets](recipes/sheets.md) · [Composio](recipes/composio.md) |
-| 4 · Worker / D1 | Transactional admission and role-scoped access | [Worker](recipes/worker.md) · [Source candidate](worker/README.md) |
+| 4 · Worker / D1 | Transactional admission and role-scoped access | [Worker](recipes/worker.md) · [Prebuilt Worker package and source](worker/README.md) |
 | 5 · Collaboration | Coordinated tasks and durable receipts | [Local inbox](docs/local-inbox.md) · [Collaboration](recipes/collaboration.md) |
 
 - Independent entry points; one authoritative store at a time.

@@ -5,7 +5,7 @@
 - Choose install vs adopt.
   - Adoption needs an authorized existing endpoint, compatible interface and scoped identity.
   - New installation needs a qualified versioned deployable package, authorized cloud account, deployment route and storage binding.
-  - The kit includes a [source candidate](../worker/README.md), qualified locally with Node and SQLite; actual Cloudflare emulator/deployment qualification is still needed.
+  - The kit includes a [source candidate and prebuilt deployment package](../worker/README.md), qualified locally with Node and SQLite; actual Cloudflare emulator/deployment qualification is still needed.
 - Plan: confirm service interface, provider limits/cost, isolated target, auth/scopes, secrets manager, backup store and rollback.
   - Actual user grants apply; a manifest is not permission.
 - Install: follow the source candidate instructions; create isolated database, initialize schema and synthetic fixtures, configure authenticated front door (MCP or another qualified interface).

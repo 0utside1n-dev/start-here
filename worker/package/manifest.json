@@ -1,0 +1,25 @@
+{
+  "bindings": {
+    "DB": "D1",
+    "REGISTRY_ACTORS": "secret"
+  },
+  "entrypoint": "worker.mjs",
+  "format": "cloudflare-worker-es-module",
+  "package_version": "0.2.1",
+  "record_schema": "0.1",
+  "schema_version": "0.1",
+  "sha256": {
+    ".gitignore": "ceef776abb6c60f728a0fa0f61f33aafba6419784571ffdc19ab8a1c4bf905e0",
+    "LICENSE": "22d1218a00a27dd026b914f1bec50d4abd2eefca75866e026a366f225b288986",
+    "README.md": "498259d97e7b9e722b9318a0f4842c879b5d51c204a12622804613457a3c61c5",
+    "migrations/0001_registry.sql": "0453afc6d89f986e6cceb2849a437ffcbf0fe8e61e86c1a5da83b50f2187032d",
+    "worker.mjs": "6cabf7fceb0b20bedc7751b811669af633fe81b64a20b2a66cc0825f2aaaaf2e",
+    "wrangler.example.jsonc": "05bcac6fab66977a06a0dea8085807181c0c970478130f4ab5cefbf852584670"
+  },
+  "source_sha256": {
+    "records.mjs": "334977658c859e47b729c76ab5962965a809363b2907336ced0d413e744c01d5",
+    "sql.mjs": "cb22282dc0580b2c2d9871a642ccd2c386142315af7c804bcd3d8b73237eab97",
+    "worker.mjs": "daa1fd4bf2bfd05f518780882b24e39a67b39d659091518cd09fcaf192fefa4a"
+  },
+  "worker_interface": "0.2"
+}

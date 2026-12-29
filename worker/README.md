@@ -5,6 +5,13 @@
   - It is not a deployed service, installed connector, Cloudflare Access integration, MCP server, production assurance or permission grant.
   - It does not require Sheets or GitHub.
 
+## Ready-to-deploy package
+
+- Download the versioned Worker package 0.2.1 from the full repository release (`worker/start-here-worker-0.2.1.zip`), or open `worker/package/README.md` when the Worker module is selected.
+- The ZIP contains the exact dependency-free prebuilt Worker ES module, inactive configuration, D1 migration, instructions, license and hashes. It is a native Workers artifact, not a Docker container, and does not create resources or grant authority.
+- Rebuild and verify from the source tree: `python3 worker/package.py --check`. The same HTTP acceptance tests exercise the source and packaged handler.
+- In a minimal selected bundle, fetch the optional Worker module from the pinned public source rather than expecting the package files to be installed.
+
 ## Design
 
 - Each database has a base event numbered zero and immutable subsequent events.
