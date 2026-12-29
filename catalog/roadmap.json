@@ -309,8 +309,8 @@
         "workspace.core"
       ],
       "outcome": "Research source to reviewed finding and actual application",
-      "state": "open",
-      "observed": "Existing research/review and evidence templates provide a manual framework, not a qualified knowledge harness.",
+      "state": "partial",
+      "observed": "Optional portable evidence attachment records source identity/access/rights, finding/review, disposition and observed or unrun consumer effect; read-only structure validation and an actual bounded public roadmap correction case.",
       "evidence": [
         {
           "kind": "kit-path",
@@ -319,10 +319,14 @@
         {
           "kind": "kit-path",
           "locator": "templates/evidence-receipt.md"
+        },
+        {
+          "kind": "kit-path",
+          "locator": "examples/research-evidence.json"
         }
       ],
-      "remaining": "Durable source, rights/freshness, finding, review and use or disposition with selected optional discovery route.",
-      "next_proof": "Demonstrate one actual question through source, checked finding, implemented or declined candidate, consumer result.",
+      "remaining": "Independent ordinary research consumer and other discovery routes, broader source-family rights disposition and durable adoption in the selected task store.",
+      "next_proof": "Use the same packet fields on a new source question in a fresh ordinary consumer session; verify actual save/readback and subsequent application, not just structural validation.",
       "related": [
         "G18",
         "G20"

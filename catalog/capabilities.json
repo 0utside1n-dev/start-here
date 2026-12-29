@@ -1,6 +1,6 @@
 {
   "schema_version": "0.1",
-  "catalog_version": "0.12",
+  "catalog_version": "0.13",
   "module_defaults": {"source_kind":"kit-relative","license":"MIT","trust":"maintained guidance; inspect source before executable use","scope":"private workspace; no live authority","status":"documented"},
   "capabilities": [
     {"id":"workspace.core","title":"Portable record and handoff","level_hint":0,"status":"documented","requires":[],"optional":[],"recipe":"START-HERE.md","version":"0.6"},
@@ -30,7 +30,7 @@
     {"id":"playbook.decisions","kind":"playbook","title":"Decisions and authorization","path":"playbooks/decisions.md","requires":["workspace.core"],"triggers":["decision","connect","install","publish","spend","deploy","migrate","module_change","revoke","recover"],"version":"0.3","fallback":"Exact current owner words and scoped decision record"},
     {"id":"playbook.save","kind":"playbook","title":"Save and verify","path":"playbooks/save-verify.md","requires":["workspace.core"],"triggers":["save","install","deploy","migrate","finish","claim"],"version":"0.2","fallback":"Owner saves and confirms the exact revision"},
     {"id":"workflow.tool-select","kind":"workflow","title":"Select a tool or integration","path":"playbooks/tool-discovery.md","requires":["workspace.core"],"triggers":["tool_select","connect","install","deploy"],"version":"0.2","fallback":"Manual operation or explicit unavailable route"},
-    {"id":"playbook.research","kind":"playbook","title":"Research and review","path":"playbooks/research-review.md","requires":["workspace.core"],"triggers":["research","review","publish"],"version":"0.2","fallback":"Direct primary sources and bounded evidence"},
+    {"id":"playbook.research","kind":"playbook","title":"Research and review","path":"playbooks/research-review.md","requires":["workspace.core"],"triggers":["research","review","publish"],"version":"0.3","fallback":"Direct primary sources and bounded evidence"},
     {"id":"playbook.recovery","kind":"playbook","title":"Recovery","path":"playbooks/recovery.md","requires":["workspace.core"],"triggers":["install","deploy","migrate","revoke","recover"],"version":"0.3","fallback":"Retain current master and verify private restore source"},
     {"id":"playbook.claims","kind":"playbook","title":"Claims and collaboration","path":"playbooks/claims.md","requires":["workspace.core"],"triggers":["claim","handoff","collaborate"],"version":"0.2","fallback":"Designated single writer and explicit task owners"},
     {"id":"skill.handoff","kind":"skill","title":"Optional handoff skill wrapper","path":"skills/handoff/SKILL.md","requires":["workspace.core"],"triggers":["skill_handoff"],"version":"0.1","fallback":"Use the ordinary handoff playbook without a skill"},

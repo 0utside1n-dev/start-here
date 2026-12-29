@@ -148,12 +148,12 @@
 
 ## G11 — Research source to reviewed finding and actual application
 
-- State: **open**
+- State: **partial**
 - Capabilities: `workspace.core`
-- Observed: Existing research/review and evidence templates provide a manual framework, not a qualified knowledge harness.
-- Evidence / lead: [research-review.md](playbooks/research-review.md) · [evidence-receipt.md](templates/evidence-receipt.md)
-- Remaining: Durable source, rights/freshness, finding, review and use or disposition with selected optional discovery route.
-- Next proof: Demonstrate one actual question through source, checked finding, implemented or declined candidate, consumer result.
+- Observed: Optional portable evidence attachment records source identity/access/rights, finding/review, disposition and observed or unrun consumer effect; read-only structure validation and an actual bounded public roadmap correction case.
+- Evidence / lead: [research-review.md](playbooks/research-review.md) · [evidence-receipt.md](templates/evidence-receipt.md) · [research-evidence.json](examples/research-evidence.json)
+- Remaining: Independent ordinary research consumer and other discovery routes, broader source-family rights disposition and durable adoption in the selected task store.
+- Next proof: Use the same packet fields on a new source question in a fresh ordinary consumer session; verify actual save/readback and subsequent application, not just structural validation.
 - Related: [G18](#g18), [G20](#g20)
 - Owner: kit maintainer/contributor; actual user grants remain separate
 - Reopen when: Relevant source, capability, scope, version or observed result changes

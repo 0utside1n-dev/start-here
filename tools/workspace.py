@@ -537,6 +537,8 @@ def bundle_source_paths(caps, mods, chosen, root=ROOT):
     version = read_json(root / "catalog/capabilities.json").get("catalog_version","0.1")
     if tuple(map(int, version.split("."))) >= (0, 12):
         paths.update(("ROADMAP.md","catalog/roadmap.json"))
+    if tuple(map(int, version.split("."))) >= (0, 13):
+        paths.add("examples/research-evidence.json")
     paths.update(c["recipe"] for c in caps.values())
     paths.update(m["path"] for m in mods.values())
     for cid in chosen:
@@ -988,6 +990,81 @@ def render_roadmap(root=ROOT):
     return "\n".join(lines).rstrip()+"\n"
 
 
+def evidence_packet(obj):
+    """Validate an optional source-to-finding attachment; do not authenticate its claims."""
+    def required_text(record, keys, label):
+        if not isinstance(record, dict) or any(not isinstance(record.get(k), str) or not record[k].strip() for k in keys):
+            raise ValueError("Incomplete " + label)
+
+    def records(key):
+        rows = obj.get(key)
+        if not isinstance(rows, list) or not rows:
+            raise ValueError("Missing evidence " + key)
+        result = {}
+        for row in rows:
+            required_text(row, ("id",), key + " record")
+            if row["id"] in result:
+                raise ValueError("Duplicate evidence ID: " + row["id"])
+            result[row["id"]] = row
+        return result
+
+    required_text(obj, ("id", "question", "scope", "limits"), "evidence packet")
+    if obj.get("schema_version") != "0.1":
+        raise ValueError("Unknown evidence packet version")
+    sources, findings = records("sources"), records("findings")
+    if set(sources) & set(findings):
+        raise ValueError("Evidence IDs must be distinct")
+    for s in sources.values():
+        required_text(s, ("locator", "revision", "marker", "observed_at", "route", "rights_basis"), "source")
+        try:
+            at = datetime.fromisoformat(s["observed_at"].replace("Z", "+00:00"))
+        except ValueError:
+            raise ValueError("Invalid evidence observation time")
+        if at.tzinfo is None or at.utcoffset() is None:
+            raise ValueError("Evidence time needs an offset")
+        if s.get("access") not in ("read", "excerpt", "unavailable"):
+            raise ValueError("Invalid source access state")
+        if s.get("rights") not in ("owned-or-licensed", "reference-only", "unknown"):
+            raise ValueError("Invalid source rights state")
+        if s.get("use") not in ("reference", "adapt", "copy", "exclude"):
+            raise ValueError("Invalid source disposition")
+        if s["use"] in ("adapt", "copy") and (s["rights"] != "owned-or-licensed" or s["access"] == "unavailable"):
+            raise ValueError("Source reuse lacks documented rights or access")
+    counts = {key: 0 for key in ("proposed", "applied", "declined", "open")}
+    for f in findings.values():
+        required_text(f, ("claim", "uncertainty", "next"), "finding")
+        refs = f.get("sources")
+        if (not isinstance(refs, list) or not refs or not all(isinstance(x, str) for x in refs)
+                or set(refs) - set(sources) or len(set(refs)) != len(refs)):
+            raise ValueError("Invalid finding source references")
+        if f.get("kind") not in ("observed", "inferred", "disputed", "unknown"):
+            raise ValueError("Invalid finding kind")
+        if f["kind"] != "unknown" and all(sources[x]["access"] == "unavailable" for x in refs):
+            raise ValueError("Finding lacks accessible evidence")
+        review = f.get("review")
+        required_text(review, ("by", "basis", "limits"), "finding review")
+        if review.get("state") not in ("accepted", "declined", "open"):
+            raise ValueError("Invalid review state")
+        disposition = f.get("disposition")
+        if disposition not in counts:
+            raise ValueError("Invalid evidence disposition")
+        effect = f.get("effect")
+        if effect is not None:
+            required_text(effect, ("target", "revision", "expected", "actual", "readback", "limits"), "consumer effect")
+            if effect.get("state") not in ("observed", "failed", "skipped", "unrun"):
+                raise ValueError("Invalid effect state")
+        if disposition == "applied" and (review["state"] != "accepted" or f["kind"] == "unknown"
+                or effect is None or effect["state"] != "observed"):
+            raise ValueError("Applied finding lacks accepted review and observed effect")
+        if disposition == "declined" and review["state"] != "declined":
+            raise ValueError("Declined finding lacks recorded review disposition")
+        counts[disposition] += 1
+    return {"packet": obj["id"], "question": obj["question"], "sources": len(sources),
+            "findings": len(findings), "dispositions_as_recorded": counts, "limits": obj["limits"],
+            "validation": "structure and references only; source truth, rights, authority and effects are not independently verified",
+            "mutation": "none"}
+
+
 def render_index(root=ROOT):
     caps, mods = catalog(root)
     modern = "module_defaults" in read_json(root / "catalog/capabilities.json")
@@ -1097,6 +1174,8 @@ def check(root=ROOT):
             candidate = (file.parent / link.split("#", 1)[0]).resolve()
             if not candidate.is_relative_to(root) or not candidate.exists():
                 raise ValueError(f"Unresolved local link in {file.relative_to(root)}: {link}")
+    if tuple(map(int,version.split("."))) >= (0,13):
+        evidence_packet(read_json(root / "examples/research-evidence.json"))
     verify_records(read_json(root / "examples/event.json"))
     validate_profile(read_json(root / "templates/profile.json"), caps)
     return {"capabilities": len(caps), "modules": len(mods), "local_links": "ok", "catalog": "in_sync", "sample_records": "valid"}
@@ -1106,6 +1185,7 @@ def main():
     subs = parser.add_subparsers(dest="command", required=True)
     subs.add_parser("check")
     p = subs.add_parser("catalog"); p.add_argument("--write", action="store_true")
+    p = subs.add_parser("evidence"); p.add_argument("packet", type=Path)
     p = subs.add_parser("roadmap"); p.add_argument("--write",action="store_true"); p.add_argument("--capability")
     p = subs.add_parser("plan"); p.add_argument("target"); p.add_argument("--action", choices=sorted(ACTIONS), default="session_start"); p.add_argument("--profile", type=Path); p.add_argument("--operation-context", type=Path)
     p = subs.add_parser("generate"); p.add_argument("--destination", type=Path, required=True); p.add_argument("--name", required=True); p.add_argument("--apply", action="store_true"); p.add_argument("--route", choices=["files", "repo"], default="files"); p.add_argument("--select", action="append", default=[])
@@ -1152,6 +1232,7 @@ def main():
                 print("Roadmap regenerated.")
                 return 0
             result = roadmap(capability=args.capability)
+        elif args.command == "evidence": result = evidence_packet(read_json(args.packet))
         elif args.command == "check": result = check()
         elif args.command == "plan": result = plan(args.target, args.action, read_json(args.profile) if args.profile else None, current=read_json(args.operation_context) if args.operation_context else None)
         elif args.command == "verify": result = verify_records(read_json(args.records))
