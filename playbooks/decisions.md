@@ -1,6 +1,6 @@
 # Decisions and authorization
 
-- Trigger: scope, owner choice, conflict, external effect, connection, install, deployment, publication, migration, spend.
+- Trigger: scope, owner choice, conflict, external effect, connection, install, deployment, publication, migration, spend, recovery, revocation and material context changes.
 - Inputs: exact current owner words, prior relevant decisions, action/target/conditions, available alternatives.
 - Output: scoped decision or safe unaffected work; no invented grant.
 
