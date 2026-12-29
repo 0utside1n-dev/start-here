@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline capability planner, catalog renderer, record validator and fresh-folder generator."""
 import argparse
+import copy
 import hashlib
 from datetime import datetime, timezone
 import json
@@ -259,6 +260,105 @@ def verify_records(data):
     ready = [i for i, t in tasks.items() if t["status"] == "not_started" and not t.get("blocker") and not t.get("owner") and not t.get("claim_id")
              and all(tasks[d]["status"] == "done" for d in t["depends_on"])]
     return {"records": {k: len(data[k]) for k in ("tasks", "handoffs", "decisions", "context")}, "ready": ready}
+
+
+MIGRATION_BACKENDS = {"manual", "files", "git", "sheets", "worker"}
+MIGRATION_COLLECTIONS = ("tasks", "handoffs", "decisions", "context")
+
+
+def migration_json(path):
+    # Duplicate keys or nonfinite numbers must not disappear during comparison.
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            if key in result:
+                raise ValueError("Duplicate JSON field in migration data")
+            result[key] = value
+        return result
+    def reject(value):
+        raise ValueError("Nonfinite number in migration data")
+    return json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=pairs, parse_constant=reject)
+
+
+def migration_digest(value):
+    return sha256(json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8"))
+
+
+def migration_label(value):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("Exact nonempty store reference/revision required")
+    return value
+
+
+def migration_plan(source, archive, source_backend, source_ref, source_revision, target_backend, target_ref):
+    """Prepare a private, offline candidate; neither freeze nor change any authority."""
+    if source_backend not in MIGRATION_BACKENDS or target_backend not in MIGRATION_BACKENDS:
+        raise ValueError("Unknown migration backend")
+    for value in (source_ref, source_revision, target_ref):
+        migration_label(value)
+    if source_ref == target_ref:
+        raise ValueError("Source and isolated target must be different destinations")
+    if not isinstance(archive, bytes) or not archive:
+        raise ValueError("Source history/backup artifact required")
+    report = verify_records(source)
+    if any(t["status"] == "in_progress" for t in source["tasks"]):
+        raise ValueError("Resolve active claims at the source; migration may not clear them")
+    if not isinstance(source.get("workspace"), str) or not source["workspace"].strip():
+        raise ValueError("Workspace identity required")
+    if ("registry_format" in source and source["registry_format"] != "git-events-0.1") or (
+            source_backend == "git" and source.get("registry_format") != "git-events-0.1"):
+        raise ValueError("Unknown or missing backend authority marker")
+    target = copy.deepcopy(source)
+    changes = []
+    if target_backend == "git" and "registry_format" not in target:
+        target["registry_format"] = "git-events-0.1"
+        changes.append({"field": "registry_format", "action": "add_git_envelope"})
+    elif target_backend != "git" and "registry_format" in target:
+        del target["registry_format"]
+        changes.append({"field": "registry_format", "action": "remove_git_envelope"})
+    if target_backend in {"git", "worker"}:
+        for t in target["tasks"]:
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", t["id"]) or not all(
+                    isinstance(t[k], str) and t[k].strip() for k in ("outcome", "done_when")):
+                raise ValueError("Task does not fit transactional adapter")
+            for key, default in (("owner", ""), ("claim_id", ""), ("revision", 0)):
+                if key not in t:
+                    t[key] = default
+                    changes.append({"task": t["id"], "field": key, "action": "add_missing_default"})
+            if type(t["revision"]) is not int or not 0 <= t["revision"] <= 2**53 - 1:
+                raise ValueError("Invalid transactional revision")
+    if verify_records(target) != report:
+        raise ValueError("Migration changed readiness or record counts")
+    return {"schema_version": "0.1",
+            "source": {"backend": source_backend, "ref": source_ref, "revision": source_revision,
+                       "records_sha256": migration_digest(source), "archive_sha256": sha256(archive)},
+            "target": {"backend": target_backend, "ref": target_ref, "records_sha256": migration_digest(target)},
+            "target_records": target, "normalizations": changes, "records": report["records"], "ready": report["ready"],
+            "authority": "Offline candidate only. No import, freeze, restore proof or cutover authorization."}
+
+
+def migration_verify(plan, current_source, restored_source, archive, target_snapshot, *,
+                     source_ref, source_revision, target_ref, target_import_revision, target_revision):
+    """Compare separately reread source, restored archive state, and isolated target."""
+    for value in (target_import_revision, target_revision):
+        migration_label(value)
+    if target_import_revision != target_revision:
+        raise ValueError("Target revision advanced; do not return to a stale source")
+    rebuilt = migration_plan(current_source, archive, plan["source"]["backend"], source_ref, source_revision,
+                             plan["target"]["backend"], target_ref)
+    if migration_digest(rebuilt) != migration_digest(plan):
+        raise ValueError("Source revision, archive, destination or plan changed")
+    if migration_digest(restored_source) != plan["source"]["records_sha256"]:
+        raise ValueError("Restored source does not match frozen source")
+    if migration_digest(target_snapshot) != plan["target"]["records_sha256"]:
+        raise ValueError("Target readback differs; preserve both stores and reconcile")
+    verify_records(restored_source)
+    verify_records(target_snapshot)
+    return {"verified": True, "plan_sha256": migration_digest(plan), "source": plan["source"],
+            "target": {**plan["target"], "revision": target_revision}, "records": plan["records"], "ready": plan["ready"],
+            "authority": "Supplied snapshots and archive bytes match. Actual restore provenance, exclusive writer, "
+                         "identity, access, deployment, owner cutover and rollback authorization must be verified separately.",
+            "mutation": "none"}
 
 # Only generic source paths are eligible. Private workspace records are never copied.
 BUNDLE_BASE = ("README.md", "START-HERE.md", "STATUS.md", "AGENTS.md", "CONTRIBUTING.md", "SECURITY.md", "LICENSE",
@@ -541,6 +641,17 @@ def main():
     p = subs.add_parser("verify-bundle"); p.add_argument("path", type=Path); p.add_argument("--expected-revision")
     p = subs.add_parser("verify"); p.add_argument("records", type=Path)
     p = subs.add_parser("session"); p.add_argument("records", type=Path); p.add_argument("task"); p.add_argument("--actor", required=True); p.add_argument("--action", choices=sorted(ACTIONS), default="session_start"); p.add_argument("--index", type=Path)
+    p = subs.add_parser("migration-plan")
+    p.add_argument("source", type=Path); p.add_argument("archive", type=Path)
+    p.add_argument("--source-backend", choices=sorted(MIGRATION_BACKENDS), required=True)
+    p.add_argument("--target-backend", choices=sorted(MIGRATION_BACKENDS), required=True)
+    for label in ("source-ref", "source-revision", "target-ref"):
+        p.add_argument("--"+label, required=True)
+    p = subs.add_parser("migration-verify")
+    for label in ("plan", "source", "restored_source", "archive", "target"):
+        p.add_argument(label, type=Path)
+    for label in ("source-ref", "source-revision", "target-ref", "target-import-revision", "target-revision"):
+        p.add_argument("--"+label, required=True)
     args = parser.parse_args()
     try:
         if args.command == "catalog":
@@ -555,6 +666,14 @@ def main():
         elif args.command == "plan": result = plan(args.target, args.action, read_json(args.profile) if args.profile else None, current=read_json(args.operation_context) if args.operation_context else None)
         elif args.command == "verify": result = verify_records(read_json(args.records))
         elif args.command == "session": result = session_plan(read_json(args.records), args.task, args.actor,args.action,args.index)
+        elif args.command == "migration-plan":
+            result = migration_plan(migration_json(args.source), args.archive.read_bytes(), args.source_backend,
+                                    args.source_ref, args.source_revision, args.target_backend, args.target_ref)
+        elif args.command == "migration-verify":
+            result = migration_verify(migration_json(args.plan), migration_json(args.source), migration_json(args.restored_source),
+                                      args.archive.read_bytes(), migration_json(args.target), source_ref=args.source_ref,
+                                      source_revision=args.source_revision, target_ref=args.target_ref,
+                                      target_import_revision=args.target_import_revision, target_revision=args.target_revision)
         elif args.command == "verify-bundle": result = verify_bundle(args.path, args.expected_revision)
         else: result = generate(args.destination, args.name, args.apply, route=args.route, selected=args.select)
         print(json.dumps(result, indent=2))

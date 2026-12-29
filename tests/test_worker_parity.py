@@ -21,6 +21,8 @@ class WorkerParityTests(unittest.TestCase):
             return op("make-"+id,"create",id,data=dict(outcome="Fictional",done_when="Receipt",next="Draft",depends_on=deps))
         def h(id):
             return {"handoff":dict(id="H-"+id,time=timestamp,verified="Checked",evidence="Synthetic",open="Review later",next="Review",authority="Draft only")}
+        binding=dict(task="T-B",prior_owner="writer-b",claim_id="claim-b",expected_revision=2,authorized_actor="admin")
+        recovery=dict(id="D-Recover",time=timestamp,owner_words="Release this exact claim",scope="T-B",status="adopted",recovery=binding)
         operations=[
             make("T-A",[]),make("T-B",["T-A"]),
             op("early","claim","T-B",0),
@@ -37,6 +39,17 @@ class WorkerParityTests(unittest.TestCase):
             op("claim-b","claim","T-B",1,actor="writer-b"),
             op("decision","decision",data=dict(id="D-1",time=timestamp,owner_words="Draft only",scope="T-B",status="adopted")),
             op("context","context",data=dict(id="C-1",path="START-HERE.md",purpose="Read rules",read_when="start",version="1")),
+            op("no-auth","recover_claim","T-B",2,"claim-b",{"decision_id":"D-Recover",**h("no-auth")},"admin"),
+            op("auth","decision",data=recovery,actor="admin"),
+            op("wrong-recover","recover_claim","T-B",2,"claim-b",{"decision_id":"D-Recover",**h("wrong-recover")},"other"),
+            op("recover","recover_claim","T-B",2,"claim-b",{"decision_id":"D-Recover",**h("recover")},"admin"),
+            op("stale-old","progress","T-B",3,"claim-b",h("old"),"writer-b"),
+            op("new-claim","claim","T-B",3,actor="writer-c"),
+            op("new-auth","decision",data=dict(recovery,id="D-new",recovery=dict(binding,prior_owner="writer-c",claim_id="new-claim",expected_revision=4)),actor="admin"),
+            op("proposal","decision",data=dict(id="D-proposal",time=timestamp,owner_words="Withdraw",scope="T-B",status="proposed",supersedes="D-new"),actor="admin"),
+            op("adopt","decision",data=dict(id="D-adopt",time=timestamp,owner_words="Withdraw",scope="T-B",status="adopted",supersedes="D-proposal"),actor="admin"),
+            op("withdrawn-recovery","recover_claim","T-B",4,"new-claim",{"decision_id":"D-new",**h("withdrawn")},"admin"),
+
         ]
         expected=[]; state=base
         for operation in operations:
@@ -59,4 +72,4 @@ console.log(JSON.stringify(out));
                            input=json.dumps(dict(base=base,operations=operations)),text=True,capture_output=True)
         self.assertEqual(out.returncode,0,out.stderr)
         self.assertEqual(json.loads(out.stdout),expected)
-        self.assertEqual(sum(x["accepted"] for x in expected),14)
+        self.assertEqual(sum(x["accepted"] for x in expected),20)

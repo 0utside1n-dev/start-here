@@ -70,3 +70,14 @@
 - Run `node --test worker/test.mjs` and the Python unit suite to qualify the local reducer, SQLite SQL, and HTTP policy.
   - See [Worker candidate](../worker/README.md).
   - Remote installation and permission tests are separate.
+
+
+## Offline migration rehearsal
+
+Use exact privately observed source/target references and revisions; the example placeholders are not live destinations. Keep output and archives in private storage, not in the kit or a public repository.
+
+- Prepare: `python3 tools/workspace.py migration-plan SOURCE_EXPORT.json SOURCE_ARCHIVE.zip --source-backend git --source-ref SOURCE_REF --source-revision SOURCE_TIP --target-backend worker --target-ref ISOLATED_TARGET_REF`
+- Store the plan privately. Its target_records is the candidate for a new isolated backend; use the native importer, then independently read it back. Separately restore the source archive and export the restored source.
+- Compare: `python3 tools/workspace.py migration-verify PLAN.json CURRENT_SOURCE.json RESTORED_SOURCE.json SOURCE_ARCHIVE.zip TARGET_EXPORT.json --source-ref SOURCE_REF --source-revision CURRENT_SOURCE_TIP --target-ref ISOLATED_TARGET_REF --target-import-revision IMPORT_TIP --target-revision CURRENT_TARGET_TIP`
+- Use the actually observed current revisions, not blindly the old plan labels. Both commands are read-only and refuse active claims, changed source/target, archive mismatch or changed candidate data. The comparison does not prove independent restore provenance, permissions or writer freeze. Confirm these separately; see the [recovery playbook](../playbooks/recovery.md).
+- For rollback, a changed target revision is refused even if its export matches. If target work advanced, preserve it and prepare a fresh reverse migration instead. No automatic switch, restore or credential change.
