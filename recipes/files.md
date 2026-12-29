@@ -4,7 +4,7 @@
 - Prerequisites: a file destination the person can retrieve; optional host file access or Python for local generator.
 - Plan: choose private workspace name/path; inspect existing records.
   - Manual: copy START-HERE.md and the record tables into a master file.
-  - Local helper: see `tools/README.md` for plan and generate; it refuses existing destinations.
+  - Local helper: see `tools/README.md` for plan and generate; generation refuses existing destinations. For an existing pinned folder, use [staged upgrade and rollback](../tools/README.md#existing-workspace-inspect-stage-activate-and-roll-back).
 - Native project/library: attach or save only if your host has that feature and the actual account allows it.
   - Put a short pointer in the project instruction if supported.
   - Never assume cross-provider access.

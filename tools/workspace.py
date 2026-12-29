@@ -5,7 +5,8 @@ import copy
 import hashlib
 from datetime import datetime, timezone
 import json
-from pathlib import Path
+import os
+from pathlib import Path, PurePosixPath
 import re
 import sys
 
@@ -18,6 +19,13 @@ def read_json(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 def safe_path(root, relative):
+    # Catalog and manifest keys are also output paths. Resolved containment alone
+    # would allow noncanonical keys to escape a *different* destination on copy.
+    if (not isinstance(relative, str) or not relative or "\\" in relative or ":" in relative
+            or PurePosixPath(relative).is_absolute()
+            or any(part in {"", ".", ".."} for part in relative.split("/"))
+            or PurePosixPath(relative).as_posix() != relative):
+        raise ValueError("Noncanonical catalog or manifest path")
     path = (root / relative).resolve()
     if not path.is_relative_to(root.resolve()) or not path.is_file():
         raise ValueError(f"Missing or unsafe catalog path: {relative}")
@@ -535,6 +543,219 @@ def verify_bundle(path, expected_revision=None):
             "authority": "Content consistency, not source authenticity or operation qualification."}
 
 
+def managed_bundle(path, expected=None):
+    """Strict mutation boundary, in addition to the normal read-only manifest checks."""
+    path = Path(path)
+    if path.is_symlink() or not path.is_dir():
+        raise ValueError("Managed bundle missing or symlinked")
+    for item in path.rglob("*"):
+        if item.is_symlink() or not (item.is_file() or item.is_dir()):
+            raise ValueError("Symlink or special file in managed bundle: " + str(item.relative_to(path)))
+    result = verify_bundle(path, expected)
+    declared = set(read_json(path / "bundle.json")["files"]) | {"bundle.json"}
+    for item in path.rglob("*"):
+        rel = item.relative_to(path)
+        if item.is_symlink():
+            raise ValueError("Symlink in managed bundle: " + str(rel))
+        # Python's disposable bytecode cache is retained with the previous bundle.
+        if "__pycache__" in rel.parts and (item.is_dir() or item.suffix == ".pyc"):
+            continue
+        if item.is_file() and rel.as_posix() in declared:
+            continue
+        if item.is_dir() and any(p.startswith(rel.as_posix() + "/") for p in declared):
+            continue
+        raise ValueError("Unmanaged bundle content; preserve and reconcile: " + str(rel))
+    return result
+
+
+def bundle_doctor(destination, expected_revision=None, action="session_start", current=None, now=None):
+    """Read-only installed/selected/observed comparison. Never edits or grants a capability."""
+    dest = Path(destination)
+    root = dest / ".start-here"
+    installed = managed_bundle(root, expected_revision)
+    caps, mods = catalog(root)
+    original = read_json(dest / "profile.json")
+    profile = copy.deepcopy(original)
+    if not isinstance(profile.get("selected"), list) or not isinstance(profile.get("observations"), dict):
+        raise ValueError("Invalid diagnostic profile")
+    unknown = sorted((set(profile["selected"]) | set(profile["observations"])) - set(caps))
+    profile["selected"] = [cid for cid in profile["selected"] if cid in caps]
+    profile["observations"] = {cid: obs for cid, obs in profile["observations"].items() if cid in caps}
+    validate_profile(profile, caps)
+    current = {} if current is None else current
+    if not isinstance(current, dict) or set(current) - set(caps):
+        raise ValueError("Invalid current operation context")
+    now = now or datetime.now(timezone.utc)
+    if now.utcoffset() is None or action not in ACTIONS:
+        raise ValueError("Invalid diagnostic time/action")
+    chosen = set(selection_closure(profile["selected"], caps))
+    present = set(installed["selected"])
+    observations = profile.get("observations", {})
+    states = []
+    for cid in sorted(chosen | present | set(observations)):
+        obs = observations.get(cid, {})
+        matches, reason = observation_matches(cid, obs, caps[cid], profile, action, current, now)
+        # An installed library does not confer a usable route; dependencies and revoked observations matter.
+        unavailable_deps = [d for d in dependencies(cid, caps)
+                            if observations.get(d, {}).get("state") in {"revoked", "unavailable"}]
+        states.append({"id": cid, "version": caps[cid].get("version", "0.1"),
+                       "selected": cid in chosen, "bundled": cid in present,
+                       "observation": obs.get("state", "missing"),
+                       "receipt_matches_action": matches, "reason": reason,
+                       "revoked_or_unavailable_dependencies": unavailable_deps})
+    return {"bundle": installed, "expected_pin_supplied": bool(expected_revision),
+            "declared_store": profile["authoritative_store"], "action": action,
+            "selected_not_bundled": sorted(chosen - present), "bundled_not_selected": sorted(present - chosen),
+            "unknown_to_installed_catalog": unknown, "capabilities": states, "mutation": "none",
+            "authority": "Missing, revoked and stale observations remain unqualified. Bundle integrity and matching receipts do not prove actual access or permission."}
+
+
+def update_pins(old, new):
+    for pin in (old, new):
+        if not isinstance(pin, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", pin):
+            raise ValueError("Exact SHA-256 bundle pin required")
+    if old == new:
+        raise ValueError("Bundle already at requested revision")
+    return {"schema_version": "0.1", "from_revision": old, "to_revision": new,
+            "operation": sha256((old + "\n" + new).encode())}
+
+
+def update_locations(destination, old, new):
+    dest = Path(destination).absolute()
+    if dest.is_symlink() or not dest.is_dir():
+        raise ValueError("Expected existing private workspace directory")
+    plan = update_pins(old, new)
+    parent = dest / ".start-here-updates"
+    op = parent / plan["operation"]
+    for path in (parent, op, op / "plan.json", op / "scratch", op / "candidate", op / "prior", dest / ".start-here"):
+        if path.is_symlink():
+            raise ValueError("Symlink in update path: " + path.name)
+    return dest, plan, op
+
+
+def update_preview(destination, source, expected_revision, selected=None):
+    """Compare current and independently chosen source bytes; no writes."""
+    dest = Path(destination)
+    active = dest / ".start-here"
+    old = managed_bundle(active, expected_revision)
+    # Explicit selection changes installed payload, not the owner's private selections or store.
+    selected = old["selected"] if selected is None else selected
+    payload = install_bundle(Path(source), selected)
+    new = json.loads(payload[".start-here/bundle.json"])
+    a, b = read_json(active / "bundle.json")["files"], new["files"]
+    out = update_pins(old["bundle_revision"], new["bundle_revision"])
+    out.update({"selected": new["selected"], "added": sorted(set(b) - set(a)),
+                "removed_from_active": sorted(set(a) - set(b)),
+                "changed": sorted(k for k in set(a) & set(b) if a[k] != b[k]),
+                "mutation": "none"})
+    return out
+
+
+def _write_stage(path, content, scratch):
+    # An interrupted write affects only our private scratch file; verified existing staged
+    # bytes are reused. Single writer only, with the workspace stopped during activation.
+    if path.is_symlink() or (path.exists() and (not path.is_file() or path.read_bytes() != content)):
+        raise ValueError("Conflicting stage file: " + path.name)
+    if path.exists():
+        return
+    if scratch.is_symlink() or (scratch.exists() and (not scratch.is_file() or scratch.stat().st_nlink != 1)):
+        raise ValueError("Unsafe update scratch")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with scratch.open("wb") as f:
+        f.write(content)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(scratch, path)
+    if path.read_bytes() != content:
+        raise ValueError("Stage readback mismatch")
+
+
+def _update_state(destination, old, new, *, allow_partial=False):
+    dest, plan, op = update_locations(destination, old, new)
+    active, prior, candidate = dest / ".start-here", op / "prior", op / "candidate"
+    if not op.exists():
+        return dest, plan, op, "not_staged"
+    if not op.is_dir():
+        raise ValueError("Invalid update operation folder")
+    if (op / "plan.json").exists():
+        if read_json(op / "plan.json") != plan:
+            raise ValueError("Update plan mismatch")
+    elif any(op.iterdir()):
+        raise ValueError("Missing update plan; preserve existing operation files")
+    else:
+        return dest, plan, op, "preparing"
+    if prior.exists():
+        managed_bundle(prior, old)
+        if active.exists():
+            if candidate.exists():
+                raise ValueError("Unexpected duplicate candidate")
+            managed_bundle(active, new)
+            return dest, plan, op, "active"
+        if candidate.exists():
+            managed_bundle(candidate, new)
+            return dest, plan, op, "resume_activation_or_rollback"
+        raise ValueError("Missing current and candidate bundle")
+    managed_bundle(active, old)
+    if not candidate.exists():
+        return dest, plan, op, "preparing"
+    try:
+        managed_bundle(candidate, new)
+    except (ValueError, OSError, KeyError, TypeError):
+        if allow_partial:
+            return dest, plan, op, "preparing"
+        raise
+    return dest, plan, op, "staged_or_rolled_back"
+
+
+def stage_update(destination, source, old, new, selected=None):
+    dest, plan, op, state = _update_state(destination, old, new, allow_partial=True)
+    if state in {"active", "resume_activation_or_rollback", "staged_or_rolled_back"}:
+        return {**plan, "state": state, "mutation": "none"}
+    active = dest / ".start-here"
+    prior = managed_bundle(active, old)
+    selected = prior["selected"] if selected is None else selected
+    payload = install_bundle(Path(source), selected)
+    if json.loads(payload[".start-here/bundle.json"])["bundle_revision"] != new:
+        raise ValueError("Candidate does not match separately selected target pin")
+    op.mkdir(parents=True, mode=0o700, exist_ok=True)
+    _write_stage(op / "plan.json", (json.dumps(plan, sort_keys=True, indent=2) + "\n").encode(), op / "scratch")
+    candidate = op / "candidate"
+    for name, bytes_ in payload.items():
+        path = candidate / name.removeprefix(".start-here/")
+        if any(p.is_symlink() for p in [path, *path.parents] if p == candidate or candidate in p.parents):
+            raise ValueError("Symlink in candidate path")
+        _write_stage(path, bytes_, op / "scratch")
+    managed_bundle(candidate, new)
+    managed_bundle(active, old)
+    return {**plan, "state": "staged_or_rolled_back", "mutation": "private staged bundle only"}
+
+
+def switch_update(destination, old, new, *, rollback=False):
+    dest, plan, op, state = _update_state(destination, old, new)
+    active, prior, candidate = dest / ".start-here", op / "prior", op / "candidate"
+    if state in {"not_staged", "preparing"}:
+        raise ValueError("No fully staged verified update")
+    if rollback:
+        if state == "staged_or_rolled_back":
+            return {**plan, "state": state, "mutation": "none"}
+        if state == "active":
+            active.rename(candidate)
+        # On an interruption between directory renames, either explicit command can resume.
+        managed_bundle(prior, old)
+        managed_bundle(candidate, new)
+        prior.rename(active)
+        managed_bundle(active, old)
+        return {**plan, "state": "staged_or_rolled_back", "mutation": "previous bundle restored; candidate retained"}
+    if state == "active":
+        return {**plan, "state": state, "mutation": "none"}
+    if state == "staged_or_rolled_back":
+        active.rename(prior)
+    managed_bundle(prior, old)
+    managed_bundle(candidate, new)
+    candidate.rename(active)
+    managed_bundle(active, new)
+    return {**plan, "state": "active", "mutation": "bundle only; prior retained"}
+
 def installed_context(index_path, action):
     """Read-only selection; refuse missing, escaped or changed installed source."""
     index_path = Path(index_path).resolve()
@@ -655,7 +876,7 @@ def generate(dest, name, apply=False, root=ROOT, route="files", selected=()):
             "profile.json": json.dumps(profile, indent=2) + "\n",
             "registry/base.json": json.dumps(records, indent=2) + "\n",
             "registry/events/.gitkeep": "",
-            ".gitignore": "__pycache__/\n*.pyc\n*.sqlite\n*.sqlite-*\n*.db\n*.db-*\n.env\n.env.*\nstaged/\n",
+            ".gitignore": "__pycache__/\n*.pyc\n*.sqlite\n*.sqlite-*\n*.db\n*.db-*\n.env\n.env.*\nstaged/\n.start-here-updates/\n.*.start-here-create/\n",
         }
     elif route != "files":
         raise ValueError("Unknown workspace route")
@@ -668,16 +889,42 @@ def generate(dest, name, apply=False, root=ROOT, route="files", selected=()):
     result = {"destination": str(dest), "files": list(contents), "applied": False, "verified": False,
               "bundle_revision": manifest["bundle_revision"], "selected": profile["selected"]}
     if apply:
-        dest.mkdir(mode=0o700, exist_ok=False)
+        # Publish only a completely verified new directory. A failed copy can be
+        # resumed from its exact private operation folder, never from a partial master.
+        op = dest.parent / ("." + dest.name + ".start-here-create")
+        candidate, scratch = op / "workspace", op / "scratch"
+        for path in (op, candidate, scratch, op / "plan.json"):
+            if path.is_symlink():
+                raise ValueError("Symlink in generation stage")
+        operation = {"schema_version": "0.1", "destination": dest.name,
+                     "files": {k: sha256(v) for k, v in contents.items()}}
+        if op.exists() and not (op / "plan.json").exists() and any(op.iterdir()):
+            raise ValueError("Missing generation plan; preserve existing operation files")
+        op.mkdir(mode=0o700, exist_ok=True)
+        _write_stage(op / "plan.json", (json.dumps(operation, sort_keys=True, indent=2) + "\n").encode(), scratch)
+        candidate.mkdir(mode=0o700, exist_ok=True)
+        # Reject extra or replaced data instead of publishing it in an unexpected new master.
+        for item in candidate.rglob("*"):
+            rel = item.relative_to(candidate).as_posix()
+            if item.is_symlink() or not (item.is_file() or item.is_dir()):
+                raise ValueError("Unsafe generation stage content")
+            if item.is_file() and (rel not in contents or item.read_bytes() != contents[rel]):
+                raise ValueError("Conflicting generation stage file: " + rel)
+            if item.is_dir() and not any(k.startswith(rel + "/") for k in contents):
+                raise ValueError("Unmanaged generation stage directory: " + rel)
         for file, content in contents.items():
-            (dest / file).parent.mkdir(parents=True, exist_ok=True)
-            with (dest / file).open("xb") as out:
-                out.write(content)
+            _write_stage(candidate / file, content, scratch)
+        if not all((candidate / k).read_bytes() == v for k, v in contents.items()):
+            raise ValueError("Readback mismatch; preserve private stage")
+        verify_records(read_json(candidate / ("registry/base.json" if route == "repo" else "records.json")))
+        managed_bundle(candidate / ".start-here", manifest["bundle_revision"])
+        if dest.exists() or dest.is_symlink():
+            raise ValueError("Destination appeared during staging; preserve both")
+        candidate.rename(dest)
         result["applied"] = True
         result["verified"] = all((dest / k).read_bytes() == v for k, v in contents.items())
         if not result["verified"]:
-            raise ValueError("Readback mismatch; preserve partial state")
-        verify_records(read_json(dest / ("registry/base.json" if route == "repo" else "records.json")))
+            raise ValueError("Published generation readback mismatch")
         verify_bundle(dest / ".start-here", manifest["bundle_revision"])
     return result
 
@@ -706,6 +953,12 @@ def main():
     p = subs.add_parser("catalog"); p.add_argument("--write", action="store_true")
     p = subs.add_parser("plan"); p.add_argument("target"); p.add_argument("--action", choices=sorted(ACTIONS), default="session_start"); p.add_argument("--profile", type=Path); p.add_argument("--operation-context", type=Path)
     p = subs.add_parser("generate"); p.add_argument("--destination", type=Path, required=True); p.add_argument("--name", required=True); p.add_argument("--apply", action="store_true"); p.add_argument("--route", choices=["files", "repo"], default="files"); p.add_argument("--select", action="append", default=[])
+    p = subs.add_parser("doctor"); p.add_argument("destination", type=Path); p.add_argument("--expected-revision"); p.add_argument("--action", choices=sorted(ACTIONS), default="session_start"); p.add_argument("--operation-context", type=Path)
+    p = subs.add_parser("update-preview"); p.add_argument("destination", type=Path); p.add_argument("--source", type=Path, default=ROOT); p.add_argument("--from-revision", required=True); p.add_argument("--select", action="append")
+    for command in ("update-stage", "update-activate", "update-rollback", "update-status"):
+        p = subs.add_parser(command); p.add_argument("destination", type=Path); p.add_argument("--from-revision", required=True); p.add_argument("--to-revision", required=True)
+        if command == "update-stage":
+            p.add_argument("--source", type=Path, default=ROOT); p.add_argument("--select", action="append")
     p = subs.add_parser("verify-bundle"); p.add_argument("path", type=Path); p.add_argument("--expected-revision")
     p = subs.add_parser("verify"); p.add_argument("records", type=Path)
     p = subs.add_parser("session"); p.add_argument("records", type=Path); p.add_argument("task"); p.add_argument("--actor", required=True); p.add_argument("--action", choices=sorted(ACTIONS), default="session_start"); p.add_argument("--index", type=Path)
@@ -752,6 +1005,17 @@ def main():
                                       args.archive.read_bytes(), migration_json(args.target), source_ref=args.source_ref,
                                       source_revision=args.source_revision, target_ref=args.target_ref,
                                       target_import_revision=args.target_import_revision, target_revision=args.target_revision)
+        elif args.command == "doctor":
+            result = bundle_doctor(args.destination, args.expected_revision, args.action, read_json(args.operation_context) if args.operation_context else None)
+        elif args.command == "update-preview":
+            result = update_preview(args.destination, args.source, args.from_revision, args.select)
+        elif args.command == "update-stage":
+            result = stage_update(args.destination, args.source, args.from_revision, args.to_revision, args.select)
+        elif args.command == "update-status":
+            _, operation, _, state = _update_state(args.destination, args.from_revision, args.to_revision, allow_partial=True)
+            result = {**operation, "state": state, "mutation": "none"}
+        elif args.command in {"update-activate", "update-rollback"}:
+            result = switch_update(args.destination, args.from_revision, args.to_revision, rollback=args.command == "update-rollback")
         elif args.command == "verify-bundle": result = verify_bundle(args.path, args.expected_revision)
         else: result = generate(args.destination, args.name, args.apply, route=args.route, selected=args.select)
         print(json.dumps(result, indent=2))
