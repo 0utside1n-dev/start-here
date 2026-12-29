@@ -53,6 +53,6 @@ If the full kit is already available, the [optional entry resolver](tools/README
 - [Offline tools](tools/README.md) — generate, plan, validate, replay and verify
 - [Task packet](templates/task-packet.md) · [Evidence receipt](templates/evidence-receipt.md)
 - [Architecture and authority](docs/architecture.md)
-- [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [License](LICENSE)
+- [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [License](LICENSE) · [Source rights](docs/release-sources.md)
 
 - Existing local workspace: [diagnose, stage an update, or roll back](tools/README.md#existing-workspace-inspect-stage-activate-and-roll-back) without replacing private records.

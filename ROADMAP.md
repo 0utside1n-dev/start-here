@@ -246,12 +246,12 @@
 
 ## G18 — Source-family provenance and rights
 
-- State: **partial**
+- State: **verified-bounded**
 - Capabilities: `workspace.core`
-- Observed: Public generic kit has an MIT license and documented contribution/privacy requirements. Maintainer release reviews and scans are performed, but their private receipts are not a reusable public source-family rights inventory.
-- Evidence / lead: [LICENSE](LICENSE) · [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md)
-- Remaining: Publicly checkable current mapped reusable assets and rights decisions; candidates are not copied without rights. A private scan does not establish third-party rights.
-- Next proof: Record exact public source/edition/rights/version or reason to adapt, exclude or retain privately.
+- Observed: Maintainer source-family inventory declares exact file coverage, rights basis and external reference dispositions; separate private provenance has been reconciled. Local source checks enumerate digests; selected bundles retain the inventory without forcing a consumer read. Generic optional publication screen reports only finding locations and classes.
+- Evidence / lead: [LICENSE](LICENSE) · [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [sources.json](catalog/sources.json) · [release-sources.md](docs/release-sources.md)
+- Remaining: Future changed candidates need current source and rights review; generic pattern screening is not complete credential/history/binary screening or copyright clearance.
+- Next proof: Recheck exact changed source/license and release receipt on the next substantive reuse or publication; qualify consumer routes separately.
 - Related: [G11](#g11), [G20](#g20)
 - Owner: kit maintainer/contributor; actual user grants remain separate
 - Reopen when: Relevant source, capability, scope, version or observed result changes

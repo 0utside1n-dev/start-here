@@ -369,7 +369,7 @@
       ],
       "outcome": "Actual provider continuation routes",
       "state": "partial",
-      "observed": "Native Library versions 0–3, two independently invoked fresh-context helpers and designated writer readback; connected synthetic Sheets/Git and optional Composio evidence.",
+      "observed": "Native Library versions 0\u20133, two independently invoked fresh-context helpers and designated writer readback; connected synthetic Sheets/Git and optional Composio evidence.",
       "evidence": [
         {
           "kind": "kit-path",
@@ -528,8 +528,8 @@
         "workspace.core"
       ],
       "outcome": "Source-family provenance and rights",
-      "state": "partial",
-      "observed": "Public generic kit has an MIT license and documented contribution/privacy requirements. Maintainer release reviews and scans are performed, but their private receipts are not a reusable public source-family rights inventory.",
+      "state": "verified-bounded",
+      "observed": "Maintainer source-family inventory declares exact file coverage, rights basis and external reference dispositions; separate private provenance has been reconciled. Local source checks enumerate digests; selected bundles retain the inventory without forcing a consumer read. Generic optional publication screen reports only finding locations and classes.",
       "evidence": [
         {
           "kind": "kit-path",
@@ -542,10 +542,18 @@
         {
           "kind": "kit-path",
           "locator": "SECURITY.md"
+        },
+        {
+          "kind": "kit-path",
+          "locator": "catalog/sources.json"
+        },
+        {
+          "kind": "kit-path",
+          "locator": "docs/release-sources.md"
         }
       ],
-      "remaining": "Publicly checkable current mapped reusable assets and rights decisions; candidates are not copied without rights. A private scan does not establish third-party rights.",
-      "next_proof": "Record exact public source/edition/rights/version or reason to adapt, exclude or retain privately.",
+      "remaining": "Future changed candidates need current source and rights review; generic pattern screening is not complete credential/history/binary screening or copyright clearance.",
+      "next_proof": "Recheck exact changed source/license and release receipt on the next substantive reuse or publication; qualify consumer routes separately.",
       "related": [
         "G11",
         "G20"

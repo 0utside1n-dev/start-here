@@ -1,0 +1,494 @@
+{
+  "schema_version": "0.1",
+  "families": [
+    {
+      "id": "root",
+      "title": "Public entry, contribution and release guidance",
+      "origin": "Independent generic kit instructions and terms; historical private concepts re-expressed",
+      "license": "MIT",
+      "rights_basis": "LICENSE; Original source; MIT, not a permission grant",
+      "disposition": "include-original-generic",
+      "qualification": "Documented; local route and link tests; external adoption separate",
+      "paths": [
+        ".gitignore",
+        "AGENTS.md",
+        "CONTRIBUTING.md",
+        "LICENSE",
+        "README.md",
+        "ROADMAP.md",
+        "SECURITY.md",
+        "START-HERE.md",
+        "STATUS.md"
+      ]
+    },
+    {
+      "id": "assets",
+      "title": "Diagram and its optional renderer",
+      "origin": "Original diagram and source; external runtime/font not bundled",
+      "license": "MIT",
+      "rights_basis": "LICENSE; Original artwork and code under kit MIT; linked runtime terms separate",
+      "disposition": "include-original-generic",
+      "qualification": "Asset and link coverage; binary inspection separate",
+      "paths": [
+        "assets/architecture.png",
+        "assets/render_banner.py"
+      ]
+    },
+    {
+      "id": "catalog",
+      "title": "Typed capability and maintenance catalogs",
+      "origin": "New kit-relative schema, generated tables and explicit source dispositions",
+      "license": "MIT",
+      "rights_basis": "LICENSE; Original data structures under kit MIT",
+      "disposition": "include-original-generic",
+      "qualification": "Local validation; external capability qualification is independent",
+      "paths": [
+        "catalog/capabilities.json",
+        "catalog/index.md",
+        "catalog/roadmap.json",
+        "catalog/sources.json"
+      ]
+    },
+    {
+      "id": "docs",
+      "title": "Reference architecture and data contracts",
+      "origin": "New generic explanations of portable patterns",
+      "license": "MIT",
+      "rights_basis": "LICENSE; Original prose under kit MIT; public references link-only",
+      "disposition": "include-original-generic",
+      "qualification": "Documented; explicit route implementation status in STATUS",
+      "paths": [
+        "docs/approach.md",
+        "docs/architecture.md",
+        "docs/git-registry.md",
+        "docs/github-connected-registry.md",
+        "docs/local-inbox.md",
+        "docs/records.md",
+        "docs/release-sources.md",
+        "docs/sheets-registry.md"
+      ]
+    },
+    {
+      "id": "examples",
+      "title": "Synthetic examples",
+      "origin": "Fictional examples and locally validated records",
+      "license": "MIT",
+      "rights_basis": "LICENSE; Original synthetic material under kit MIT",
+      "disposition": "include-original-generic",
+      "qualification": "Local schema checks; no real account data or authority",
+      "paths": [
+        "examples/event.json",
+        "examples/first-handoff.md",
+        "examples/operation.json",
+        "examples/research-evidence.json"
+      ]
+    },
+    {
+      "id": "playbooks",
+      "title": "Portable operating patterns",
+      "origin": "Independently expressed generic procedural patterns",
+      "license": "MIT",
+      "rights_basis": "LICENSE; Original prose under kit MIT",
+      "disposition": "include-original-generic",
+      "qualification": "Documented; provider/test limitations in capability catalog",
+      "paths": [
+        "playbooks/claims.md",
+        "playbooks/context.md",
+        "playbooks/decisions.md",
+        "playbooks/handoff.md",
+        "playbooks/install-vetting.md",
+        "playbooks/model-delegation.md",
+        "playbooks/module-lifecycle.md",
+        "playbooks/recovery.md",
+        "playbooks/research-review.md",
+        "playbooks/save-verify.md",
+        "playbooks/session-lifecycle.md",
+        "playbooks/task-design.md",
+        "playbooks/tool-discovery.md"
+      ]
+    },
+    {
+      "id": "recipes",
+      "title": "Host and backend recipes",
+      "origin": "Original interface guidance and links to upstream documentation",
+      "license": "MIT",
+      "rights_basis": "LICENSE; Original prose under kit MIT; link-only references",
+      "disposition": "include-original-generic",
+      "qualification": "Execution route status in capability catalog; no assumed access",
+      "paths": [
+        "recipes/collaboration.md",
+        "recipes/composio.md",
+        "recipes/files.md",
+        "recipes/github.md",
+        "recipes/providers.md",
+        "recipes/repo-registry.md",
+        "recipes/sheets.md",
+        "recipes/worker.md"
+      ]
+    },
+    {
+      "id": "skills",
+      "title": "Optional skill wrapper",
+      "origin": "Original wrapper of kit playbook",
+      "license": "MIT",
+      "rights_basis": "LICENSE; Original prose under kit MIT",
+      "disposition": "include-original-generic",
+      "qualification": "Local fallback guidance; host activation separate",
+      "paths": [
+        "skills/handoff/SKILL.md"
+      ]
+    },
+    {
+      "id": "templates",
+      "title": "Starter templates",
+      "origin": "Original generic workspace and record scaffolding",
+      "license": "MIT",
+      "rights_basis": "LICENSE; Original template content under kit MIT",
+      "disposition": "include-original-generic",
+      "qualification": "Local generation; actual host setup independent",
+      "paths": [
+        "templates/evidence-receipt.md",
+        "templates/profile.json",
+        "templates/repo-agent.md",
+        "templates/repo-start.md",
+        "templates/sheets-manual.md",
+        "templates/task-packet.md",
+        "templates/workspace-agent.md",
+        "templates/workspace-start.md"
+      ]
+    },
+    {
+      "id": "tests",
+      "title": "Functional verification fixtures",
+      "origin": "Original bounded synthetic tests",
+      "license": "MIT",
+      "rights_basis": "LICENSE; Original test code under kit MIT",
+      "disposition": "include-original-generic",
+      "qualification": "Local tests; not connected runtime proof",
+      "paths": [
+        "tests/test_bundle_lifecycle.py",
+        "tests/test_context_contract.py",
+        "tests/test_evidence.py",
+        "tests/test_inbox.py",
+        "tests/test_migration.py",
+        "tests/test_module_navigation.py",
+        "tests/test_registry.py",
+        "tests/test_roadmap.py",
+        "tests/test_sheets_registry.py",
+        "tests/test_source_inventory.py",
+        "tests/test_worker_parity.py",
+        "tests/test_worker_sql.py",
+        "tests/test_workspace.py"
+      ]
+    },
+    {
+      "id": "tools",
+      "title": "Local tools",
+      "origin": "Original portable code and standard library interfaces",
+      "license": "MIT",
+      "rights_basis": "LICENSE; Original code under kit MIT; no vendored third-party dependency",
+      "disposition": "include-original-generic",
+      "qualification": "Local testing; actual backend privileges separate",
+      "paths": [
+        "tools/README.md",
+        "tools/inbox.py",
+        "tools/registry.py",
+        "tools/sheets_registry.py",
+        "tools/workspace.py"
+      ]
+    },
+    {
+      "id": "worker",
+      "title": "Candidate Worker backend",
+      "origin": "Original generic interface, SQL and synthetic tests",
+      "license": "MIT",
+      "rights_basis": "LICENSE; Original implementation under kit MIT; platform terms separate",
+      "disposition": "include-original-generic",
+      "qualification": "Local SQLite and handler tests; actual deployment unqualified",
+      "paths": [
+        "worker/.gitignore",
+        "worker/README.md",
+        "worker/migrations/0001_registry.sql",
+        "worker/records.mjs",
+        "worker/sql.mjs",
+        "worker/test.mjs",
+        "worker/verify-history.mjs",
+        "worker/worker.mjs",
+        "worker/wrangler.example.jsonc"
+      ]
+    }
+  ],
+  "external_references": [
+    {
+      "url": "https://agents.md/",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://agentskills.io/",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://dejavu-fonts.github.io/License.html",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "optional-renderer-reference",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://developers.cloudflare.com/cf/agents/index.md",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://developers.cloudflare.com/d1/best-practices/import-export-data/",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://developers.cloudflare.com/d1/best-practices/local-development/",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://developers.cloudflare.com/d1/best-practices/retry-queries/",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://developers.cloudflare.com/d1/platform/limits/",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://developers.cloudflare.com/d1/sql-api/sql-statements/",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://developers.cloudflare.com/d1/worker-api/d1-database/",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://developers.cloudflare.com/workers/configuration/environment-variables/",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://developers.cloudflare.com/workers/examples/protect-against-timing-attacks/",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://developers.cloudflare.com/workers/wrangler/configuration/",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://developers.google.com/workspace/drive/api/reference/rest/v3/permissions",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/batchGet",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/batchUpdate",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/get",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://developers.openai.com/cookbook/examples/codex/codex_prompting_guide",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://docs.composio.dev/docs/authentication",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://docs.composio.dev/docs/composio-connect",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://docs.composio.dev/docs/toolkits",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://docs.github.com/en/graphql/reference/commits",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://docs.github.com/en/rest/git/commits",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://docs.github.com/en/rest/git/refs",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://docs.github.com/en/rest/git/trees",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://github.com/Daaaaave/agentic-workspace-core",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "candidate-link-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://github.com/esc-builder/brief-the-builder/blob/3993cd37ff9f11c5e495497586d2a720c25af006/PLAYBOOK.md",
+      "revision": "Exact commit in URL",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://github.com/esc-builder/execution-stack-catalog",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "candidate-link-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://github.com/github/spec-kit",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "candidate-link-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://help.openai.com/en/articles/10169521-projects-in-chatgpt",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://help.openai.com/en/articles/20001052-using-library-to-manage-files-in-chatgpt",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://modelcontextprotocol.io/",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://pillow.readthedocs.io/en/stable/about.html",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "optional-renderer-reference",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://support.claude.com/en/articles/9517075-what-are-projects",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    },
+    {
+      "url": "https://support.claude.com/en/articles/9519177-how-can-i-create-and-manage-projects",
+      "revision": "Mutable public URL; recheck current edition on use",
+      "disposition": "reference-only",
+      "rights_basis": "External material linked only; no third-party source or font binaries imported. Confirm exact license and notice before redistribution.",
+      "qualification": "Reference scope only; no provider access, installation or permission inferred."
+    }
+  ],
+  "privacy_patterns": [
+    {
+      "id": "private-key-header",
+      "regex": "-{5}BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-{5}"
+    },
+    {
+      "id": "git-token",
+      "regex": "\\bgh[pousr]_[A-Za-z0-9]{30,}\\b|\\bgithub_pat_[A-Za-z0-9_]{35,}\\b"
+    },
+    {
+      "id": "aws-access-key",
+      "regex": "\\b(?:AKIA|ASIA)[A-Z0-9]{16}\\b"
+    },
+    {
+      "id": "oauth-bearer",
+      "regex": "\\bya29\\.[A-Za-z0-9_-]{20,}"
+    },
+    {
+      "id": "private-document-reference",
+      "regex": "https://(?:docs\\.google\\.com/(?:spreadsheets|document|presentation)/d/|drive\\.google\\.com/file/d/)[A-Za-z0-9_-]{20,}"
+    },
+    {
+      "id": "signed-url-query",
+      "regex": "(?i)[?&](?:signature|x-amz-signature|access_token|sig)=[A-Za-z0-9_%-]{12,}"
+    }
+  ]
+}

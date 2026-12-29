@@ -24,6 +24,7 @@
 - Verify:
   - python3 tools/workspace.py catalog --write
   - python3 tools/workspace.py check
+  - python3 tools/workspace.py sources --privacy (maintainers only; inspect history, rights and binary assets separately)
   - python3 -m unittest discover -s tests
   - node --test worker/test.mjs (Worker relevant changes)
   - inspect changed behavior, exact tree, privacy/rights and links.
