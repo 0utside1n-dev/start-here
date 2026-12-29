@@ -36,7 +36,20 @@ def catalog(root=ROOT):
     if obj.get("schema_version") != "0.1":
         raise ValueError("Unsupported catalog schema")
     caps = {c["id"]: c for c in obj["capabilities"]}
-    mods = {m["id"]: m for m in obj["modules"]}
+    version = obj.get("catalog_version", "0.1")
+    if not isinstance(version, str) or not re.fullmatch(r"[0-9]+\.[0-9]+", version):
+        raise ValueError("Invalid catalog version")
+    modern = tuple(map(int, version.split("."))) >= (0, 10)
+    defaults = obj.get("module_defaults")
+    if modern:
+        expected = {"source_kind", "license", "trust", "scope", "status"}
+        if not isinstance(defaults, dict) or set(defaults) != expected or not all(isinstance(v, str) and v.strip() for v in defaults.values()):
+            raise ValueError("Invalid module metadata defaults")
+        if defaults["source_kind"] != "kit-relative" or defaults["license"] != "MIT" or defaults["status"] != "documented":
+            raise ValueError("Invalid maintained kit source metadata")
+    elif "module_defaults" in obj:
+        raise ValueError("Typed module metadata requires catalog version 0.10 or newer")
+    mods = {m["id"]: {**(defaults or {}), **m} for m in obj["modules"]}
     if len(caps) != len(obj["capabilities"]) or len(mods) != len(obj["modules"]) or set(caps) & set(mods):
         raise ValueError("Duplicate catalog ID")
     for c in caps.values():
@@ -46,8 +59,18 @@ def catalog(root=ROOT):
         dependencies(c["id"], caps)
     for m in mods.values():
         safe_path(root, m["path"])
-        if set(m["requires"]) - set(caps) or set(m["triggers"]) - ACTIONS:
+        if (not all(isinstance(m.get(k), str) and m[k].strip() for k in ("id","title","kind","version"))
+                or not isinstance(m["requires"], list) or not isinstance(m["triggers"], list)
+                or not m["triggers"] or len(set(m["requires"])) != len(m["requires"])
+                or len(set(m["triggers"])) != len(m["triggers"])
+                or set(m["requires"]) - set(caps) or set(m["triggers"]) - ACTIONS):
             raise ValueError(f"Invalid module reference: {m['id']}")
+        if defaults is not None:
+            if (m.get("source_kind") != defaults["source_kind"] or m.get("license") != defaults["license"]
+                    or m.get("trust") != defaults["trust"] or m.get("scope") != defaults["scope"]
+                    or m.get("status") not in {"documented", "candidate"}
+                    or not isinstance(m.get("fallback"), str) or not m["fallback"].strip()):
+                raise ValueError(f"Invalid module source/scope/fallback: {m['id']}")
     return caps, mods
 
 def dependencies(target, caps):
@@ -143,6 +166,45 @@ def observation_matches(cid, observation, cap, profile, action, current, now):
     return True, "recorded passing effect matches supplied current context, version, action and validity; recheck actual access and authority"
 
 
+def module_selection_pin(module):
+    """Explicit applicability, not whitespace, heading placement or a document summary."""
+    return pin_set({key: module.get(key) for key in ("id", "kind", "path", "requires", "triggers")})
+
+
+MODULE_METADATA = ("source_kind", "license", "trust", "scope", "status", "fallback")
+
+
+def module_metadata_pin(module):
+    return pin_set({key: module.get(key) for key in MODULE_METADATA})
+
+
+def selected_module(module, root):
+    return {**module, "sha256": sha256(safe_path(root, module["path"]).read_bytes()),
+            "selection_pin": module_selection_pin(module), "metadata_pin": module_metadata_pin(module)}
+
+
+def compare_installed_modules(current, installed, supplied):
+    eligible = {m["id"]: m for m in current}
+    actual = {m["id"]: m for m in installed if m["id"] in eligible}
+    comparisons = {
+        "installed_module_version_mismatches": [m for cid, m in actual.items() if m["version"] != eligible[cid]["version"]],
+        "installed_module_pin_mismatches": [m for cid, m in actual.items() if m["sha256"] != eligible[cid]["sha256"]],
+        "installed_module_applicability_mismatches": [m for cid, m in actual.items() if m["selection_pin"] != eligible[cid]["selection_pin"]],
+        "installed_module_metadata_mismatches": [{"installed": m, "current": eligible[cid]}
+            for cid, m in actual.items() if m["metadata_pin"] != eligible[cid]["metadata_pin"]],
+        "installed_modules_missing_for_action": [m for cid, m in eligible.items() if cid not in actual] if supplied else []}
+    mismatch = {m["id"] for key in ("installed_module_version_mismatches","installed_module_pin_mismatches","installed_module_applicability_mismatches") for m in comparisons[key]}
+    # Same bytes/applicability remain readable; current source classification governs use,
+    # even where the old index lacks descriptive metadata. Do not invent another gate.
+    comparisons["installed_modules"] = [{**m, "current_source_status": eligible[cid].get("status","legacy_unknown")}
+                                        for cid, m in actual.items() if cid not in mismatch]
+    comparisons["installed_navigation"] = ("not supplied" if not supplied
+        else "reconcile missing/mismatched current source; use verified applicable source or manual fallback"
+        if mismatch or comparisons["installed_modules_missing_for_action"]
+        else "source bytes/applicability match; reconcile descriptive metadata using current source"
+        if comparisons["installed_module_metadata_mismatches"] else "matches current action selection")
+    return comparisons
+
 def plan(target, action, profile=None, root=ROOT, current=None, now=None):
     caps, mods = catalog(root)
     profile = validate_profile(profile or read_json(root / "templates/profile.json"), caps)
@@ -160,7 +222,7 @@ def plan(target, action, profile=None, root=ROOT, current=None, now=None):
     # Keep explicitly requested route visible for repair, but don't present unrelated revoked chains as ordinary selections.
     chosen = set(all_chosen if diagnostic else required + [c for c in all_chosen if not set(dependencies(c, caps)) & revoked])
     matches = {c: observation_matches(c, observations.get(c), caps[c], profile, action, current, now) for c in all_chosen}
-    eligible_modules = [m["path"] for m in mods.values()
+    eligible_modules = [selected_module(m, root) for m in mods.values()
                         if action in m["triggers"] and set(m["requires"]) <= chosen]
     bundle = verify_bundle(root) if (root / "bundle.json").is_file() else None
     return {"target": target, "package_status": caps[target]["status"], "recipe": caps[target]["recipe"],
@@ -171,7 +233,8 @@ def plan(target, action, profile=None, root=ROOT, current=None, now=None):
             "matched_receipts": [c for c in required if matches[c][0]],
             "unverified_or_missing": [c for c in required if not matches[c][0]],
             "observation_checks": {c: reason for c, (_, reason) in matches.items()},
-            "read_for_action": list(dict.fromkeys(eligible_modules)),
+            "read_for_action": list(dict.fromkeys(m["path"] for m in eligible_modules)),
+            "selected_module_records": eligible_modules,
             "operation_qualification": "recorded_scope_matches" if all(matches[c][0] for c in required) else "unverified_or_mismatched",
             "authority": "Documentation and recorded observations are not permissions or current access. Check actual action, target, scope and applicable safeguards.",
             "mutation": "none"}
@@ -210,16 +273,13 @@ def entry(goal, host, profile=None, records=None, task_id=None, actor=None, targ
     host_current = {k: v for k, v in current.items() if isinstance(v, dict) and v.get("host") == host}
     route_plan = plan(route, action, narrowed, root=root, current=host_current, now=now)
     record_report = verify_records(records) if records is not None else None
-    task = session_plan(records, task_id, actor, action, index_path) if task_id is not None else None
+    task = session_plan(records, task_id, actor, action) if task_id is not None else None
+    # Verify supplied index regardless of task selection; route-only entry must not silently
+    # ignore a stale or altered installed bundle.
+    installed = installed_context(index_path, action) if index_path is not None else []
+    comparison = compare_installed_modules(route_plan["selected_module_records"], installed, index_path is not None)
     if task is not None:
-        # session_plan verifies the entire installed index/bundle, then entry narrows
-        # its navigation too. An unrelated installed pack is not a required read.
-        chosen = set(route_plan["navigation_capabilities"])
-        eligible = {m["id"]: m["version"] for m in mods.values()
-                    if action in m["triggers"] and set(m["requires"]) <= chosen}
-        installed = [m for m in task["installed_modules"] if m["id"] in eligible]
-        task["installed_module_version_mismatches"] = [m for m in installed if m["version"] != eligible[m["id"]]]
-        task["installed_modules"] = [m for m in installed if m["version"] == eligible[m["id"]]]
+        task.update(comparison)
     authority = "declared_needs_reopen" if has_profile else ("unselected_existing_record" if records is not None else "unselected_new_workspace")
     candidate_only = target is not None and target != ENTRY_ROUTE.get(store, "workspace.core")
     if candidate_only:
@@ -237,6 +297,7 @@ def entry(goal, host, profile=None, records=None, task_id=None, actor=None, targ
     return {"goal": goal, "host": host, "action": action, "declared_store": store,
             "authority_state": authority, "route": route, "candidate_only": candidate_only,
             "route_plan": route_plan, "record_report": record_report, "task": task,
+            "installed_route": comparison if task is None else None,
             "other_selected_capabilities": [c for c in profile["selected"] if c not in route_plan["required_order"]],
             "next_step": next_step,
             "manual_fallback": "Prepare a private proposed update/handoff from verified records. If unable to reopen or save the existing authority, label it unsaved; do not silently make another store authoritative."
@@ -758,12 +819,17 @@ def switch_update(destination, old, new, *, rollback=False):
 
 def installed_context(index_path, action):
     """Read-only selection; refuse missing, escaped or changed installed source."""
-    index_path = Path(index_path).resolve()
+    index_path = Path(index_path)
+    if index_path.is_symlink():
+        raise ValueError("Symlinked installed module index refused")
+    index_path = index_path.resolve()
     index = read_json(index_path)
     root = index_path.parent
     # New bundles must verify their full index and pins before selecting authoritative guidance.
     # Legacy index-only folders remain readable; they lack an independently checkable full bundle.
     if index.get("schema_version") == "0.2" or (root / "bundle.json").exists():
+        if index_path != root / "modules.json":
+            raise ValueError("Full bundle requires canonical modules.json index")
         verify_bundle(root)
     elif index.get("schema_version") != "0.1":
         raise ValueError("Unsupported installed module index")
@@ -781,7 +847,11 @@ def installed_context(index_path, action):
         file = safe_path(root, entry["path"])
         if hashlib.sha256(file.read_bytes()).hexdigest() != entry["sha256"]:
             raise ValueError("Installed module drift: " + entry["id"])
-        selected.append({"id": entry["id"], "version": entry["version"], "path": str(file)})
+        selected.append({"id": entry["id"], "version": entry["version"], "path": str(file),
+                         "sha256": entry["sha256"], "selection_pin": module_selection_pin(entry),
+                         "metadata_pin": module_metadata_pin(entry), "source_kind": entry.get("source_kind", "legacy_unknown"),
+                         "status": entry.get("status", "legacy_unknown"), "fallback": entry.get("fallback"),
+                         **{key: entry.get(key) for key in ("license","trust","scope")}})
     return selected
 
 def session_plan(data, task_id, actor, action="session_start", index_path=None):
@@ -846,10 +916,18 @@ def session_plan(data, task_id, actor, action="session_start", index_path=None):
 
 def render_index(root=ROOT):
     caps, mods = catalog(root)
-    lines = ["# Module catalog", "", "- Source: capabilities.json; regenerate this view after changes.", "",
-             "| Module | Kind | Read when | Version |", "|---|---|---|---|"]
+    modern = "module_defaults" in read_json(root / "catalog/capabilities.json")
+    lines = ["# Module catalog", "", "- Source: capabilities.json; regenerate this view after changes.", ""]
+    if modern:
+        lines += ["- Maintained MIT-licensed kit guidance; candidate status is a navigation lead, not adoption, installation or permission.",
+                  "- Source identity is the path plus version and content pin in the installed index. Private owner decisions and current access remain separate.", "",
+                  "| Module | Kind | Read when | Version | Source status | Fallback |",
+                  "|---|---|---|---|---|---|"]
+    else:
+        lines += ["| Module | Kind | Read when | Version |", "|---|---|---|---|"]
     for m in mods.values():
-        lines.append(f"| [{m['title']}](../{m['path']}) | {m['kind']} | {', '.join(m['triggers'])} | {m['version']} |")
+        tail = f" {m['status']} | {m['fallback']} |" if modern else ""
+        lines.append(f"| [{m['title']}](../{m['path']}) | {m['kind']} | {', '.join(m['triggers'])} | {m['version']} |" + tail)
     return "\n".join(lines) + "\n"
 
 def generate(dest, name, apply=False, root=ROOT, route="files", selected=()):
