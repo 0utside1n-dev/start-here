@@ -86,6 +86,38 @@ class ModuleNavigationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"canonical"):
                 w.entry("Inspect setup","fixture",index_path=alternative)
 
+    def test_inbox_entry_separates_installed_source_from_current_runtime_and_claim(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data=w.read_json(ROOT/"examples/event.json")
+            dest=Path(tmp)/"private"
+            w.generate(dest,data["workspace"],True,selected=["collaboration.inbox"])
+            kit=dest/".start-here"
+            profile=w.read_json(dest/"profile.json")
+            result=w.entry("Check addressed messages","fixture",profile,data,"T-002","fresh",
+                           target="collaboration.inbox",action="collaborate",root=kit,index_path=kit/"modules.json")
+            self.assertEqual(result["installed_route"]["installed_navigation"],"matches current action selection")
+            self.assertEqual(result["task"]["installed_navigation"],result["installed_route"]["installed_navigation"])
+            self.assertEqual(result["route_plan"]["local_bundle"]["unbundled_required"],[])
+            self.assertEqual(result["route_plan"]["matched_receipts"],[])
+            self.assertEqual(result["route_plan"]["operation_qualification"],"unverified_or_mismatched")
+            self.assertIn("GET /v1/inbox",result["next_step"])
+            self.assertIn("existing scoped authorization",result["next_step"])
+            self.assertIn("manual handoff",result["next_step"])
+            self.assertEqual(result["authority_state"],"declared_needs_reopen")
+            self.assertEqual(result["declared_store"],"files")
+            self.assertTrue(result["candidate_only"])
+            self.assertEqual(result["mutation"],"none")
+            self.assertNotIn("registry.sheets",result["route_plan"]["required_order"])
+            self.assertNotIn("registry.worker.install",result["route_plan"]["required_order"])
+            omitted=Path(tmp)/"without-inbox"
+            w.generate(omitted,data["workspace"],True)
+            other=omitted/".start-here"
+            absent=w.entry("Inspect route","fixture",w.read_json(omitted/"profile.json"),
+                           target="collaboration.inbox",action="collaborate",root=other,index_path=other/"modules.json")
+            self.assertIn("collaboration.inbox",absent["route_plan"]["local_bundle"]["unbundled_required"])
+            self.assertIn("omits a required capability",absent["next_step"])
+            self.assertNotIn("GET /v1/inbox",absent["next_step"])
+
     def test_metadata_difference_explicit_even_if_bytes_and_applicability_match(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp=Path(tmp)

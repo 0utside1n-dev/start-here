@@ -234,10 +234,10 @@
 
 - State: **partial**
 - Capabilities: `collaboration.manual`, `collaboration.local-inbox`, `collaboration.inbox`
-- Observed: Manual distinct task owners and local message ledger; no runtime swarm or schedule claim.
-- Evidence / lead: [collaboration.md](recipes/collaboration.md) · [local-inbox.md](docs/local-inbox.md)
-- Remaining: Actual parallel independent scoped tasks and integration, bounded wake/schedule, stop and recovery.
-- Next proof: Demonstrate two independent eligible agents with actual shared outcome and effect receipts, preserve distinct authority.
+- Observed: Two independently addressed fresh-context readers actually consumed scoped loopback notes and returned actionable kit review findings. Designated coordinator verified reports, recorded scoped acknowledgement/action receipts on their behalf, closed the two review work units and restored the message/receipt copy.
+- Evidence / lead: [collaboration.md](recipes/collaboration.md) · [local-inbox.md](docs/local-inbox.md) · [STATUS.md](STATUS.md)
+- Remaining: Independent receiver writes, external hosts/providers, real remote delivery, bounded wake/schedule, stop and recovery in actual use.
+- Next proof: Apply scoped coordination to an actual authorized external workflow with independent recipient-owned effect receipts; qualify secure delivery and stop separately.
 - Related: [G12](#g12), [G16](#g16)
 - Owner: kit maintainer/contributor; actual user grants remain separate
 - Reopen when: Relevant source, capability, scope, version or observed result changes
@@ -276,10 +276,10 @@
 
 - State: **partial**
 - Capabilities: `workspace.core`
-- Observed: Public releases link verified increments and limitations; this structured view identifies current bounded observations and remaining proof.
+- Observed: Public releases link verified increments and limitations. Independent fresh-context inbox review identified and motivated two entry/navigation corrections; designated coordinator verified the reports and actual bounded outcomes. Ordinary external use remains distinct.
 - Evidence / lead: [STATUS.md](STATUS.md) · [12](https://github.com/0utside1n-dev/start-here/pull/12) · [13](https://github.com/0utside1n-dev/start-here/pull/13) · [14](https://github.com/0utside1n-dev/start-here/pull/14)
-- Remaining: Actual sourced finding to implementation to independently used outcome across ordinary workflows; keep coverage current.
-- Next proof: Reopen affected evidence/version and update one canonical gap entry with observed effect, limitations and next proof.
+- Remaining: Ordinary external/provider and real-user use of a corrected workflow; keep source, change, outcome and residuals linked.
+- Next proof: Use the corrected route in an ordinary authorized independent workflow, capture actual effect and update the canonical gap evidence.
 - Related: [G11](#g11), [G18](#g18)
 - Owner: kit maintainer/contributor; actual user grants remain separate
 - Reopen when: Relevant source, capability, scope, version or observed result changes

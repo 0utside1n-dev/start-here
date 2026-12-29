@@ -373,7 +373,7 @@
       ],
       "outcome": "Actual provider continuation routes",
       "state": "partial",
-      "observed": "Native Library versions 0–3, two independently invoked fresh-context helpers and designated writer readback; connected synthetic Sheets/Git and optional Composio evidence.",
+      "observed": "Native Library versions 0\u20133, two independently invoked fresh-context helpers and designated writer readback; connected synthetic Sheets/Git and optional Composio evidence.",
       "evidence": [
         {
           "kind": "kit-path",
@@ -510,7 +510,7 @@
       ],
       "outcome": "Scoped independent coordination and swarm",
       "state": "partial",
-      "observed": "Manual distinct task owners and local message ledger; no runtime swarm or schedule claim.",
+      "observed": "Two independently addressed fresh-context readers actually consumed scoped loopback notes and returned actionable kit review findings. Designated coordinator verified reports, recorded scoped acknowledgement/action receipts on their behalf, closed the two review work units and restored the message/receipt copy.",
       "evidence": [
         {
           "kind": "kit-path",
@@ -519,10 +519,14 @@
         {
           "kind": "kit-path",
           "locator": "docs/local-inbox.md"
+        },
+        {
+          "kind": "kit-path",
+          "locator": "STATUS.md"
         }
       ],
-      "remaining": "Actual parallel independent scoped tasks and integration, bounded wake/schedule, stop and recovery.",
-      "next_proof": "Demonstrate two independent eligible agents with actual shared outcome and effect receipts, preserve distinct authority.",
+      "remaining": "Independent receiver writes, external hosts/providers, real remote delivery, bounded wake/schedule, stop and recovery in actual use.",
+      "next_proof": "Apply scoped coordination to an actual authorized external workflow with independent recipient-owned effect receipts; qualify secure delivery and stop separately.",
       "related": [
         "G12",
         "G16"
@@ -612,7 +616,7 @@
       ],
       "outcome": "Evidence-backed public gap and adoption loop",
       "state": "partial",
-      "observed": "Public releases link verified increments and limitations; this structured view identifies current bounded observations and remaining proof.",
+      "observed": "Public releases link verified increments and limitations. Independent fresh-context inbox review identified and motivated two entry/navigation corrections; designated coordinator verified the reports and actual bounded outcomes. Ordinary external use remains distinct.",
       "evidence": [
         {
           "kind": "kit-path",
@@ -631,8 +635,8 @@
           "locator": "https://github.com/0utside1n-dev/start-here/pull/14"
         }
       ],
-      "remaining": "Actual sourced finding to implementation to independently used outcome across ordinary workflows; keep coverage current.",
-      "next_proof": "Reopen affected evidence/version and update one canonical gap entry with observed effect, limitations and next proof.",
+      "remaining": "Ordinary external/provider and real-user use of a corrected workflow; keep source, change, outcome and residuals linked.",
+      "next_proof": "Use the corrected route in an ordinary authorized independent workflow, capture actual effect and update the canonical gap evidence.",
       "related": [
         "G11",
         "G18"

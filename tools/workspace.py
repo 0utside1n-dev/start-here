@@ -284,7 +284,19 @@ def entry(goal, host, profile=None, records=None, task_id=None, actor=None, targ
         task.update(comparison)
     authority = "declared_needs_reopen" if has_profile else ("unselected_existing_record" if records is not None else "unselected_new_workspace")
     candidate_only = target is not None and target != ENTRY_ROUTE.get(store, "workspace.core")
-    if candidate_only:
+    if candidate_only and route == "collaboration.inbox":
+        bundle = route_plan["local_bundle"]
+        missing = bundle is not None and bool(bundle["unbundled_required"])
+        next_step = (
+            "Read docs/inbox-http.md; the current bundle omits a required capability. "
+            "Use verified applicable source or the manual handoff; do not treat documentation as installed runtime."
+            if missing else
+            "Read docs/inbox-http.md and the applicable module comparison. With existing scoped authorization "
+            "and an available transport, reopen actual identity and task scope with GET /v1/capabilities "
+            "and GET /v1/inbox; use manual handoff if unavailable."
+        )
+        next_step += " Neither source selection nor a recorded receipt grants current access or changes task authority."
+    elif candidate_only:
         next_step = "Evaluate the requested route and true prerequisites; keep existing authority until verified owner-authorized adoption."
     elif authority == "unselected_new_workspace":
         next_step = "Begin one meaningful task in ordinary chat. Record outcome, done-when, scope and next action; select one private master record before claiming persistence."
@@ -299,7 +311,9 @@ def entry(goal, host, profile=None, records=None, task_id=None, actor=None, targ
     return {"goal": goal, "host": host, "action": action, "declared_store": store,
             "authority_state": authority, "route": route, "candidate_only": candidate_only,
             "route_plan": route_plan, "record_report": record_report, "task": task,
-            "installed_route": comparison if task is None else None,
+            # Route navigation is relevant even with a selected task. Keep the nested task
+            # comparison for existing consumers; expose the same verified comparison here.
+            "installed_route": comparison,
             "other_selected_capabilities": [c for c in profile["selected"] if c not in route_plan["required_order"]],
             "next_step": next_step,
             "manual_fallback": "Prepare a private proposed update/handoff from verified records. If unable to reopen or save the existing authority, label it unsaved; do not silently make another store authoritative."

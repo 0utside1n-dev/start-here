@@ -1,6 +1,6 @@
 {
   "schema_version": "0.1",
-  "catalog_version": "0.16",
+  "catalog_version": "0.17",
   "module_defaults": {"source_kind":"kit-relative","license":"MIT","trust":"maintained guidance; inspect source before executable use","scope":"private workspace; no live authority","status":"documented"},
   "capabilities": [
     {"id":"workspace.core","title":"Portable record and handoff","level_hint":0,"status":"documented","requires":[],"optional":[],"recipe":"START-HERE.md","version":"0.6"},
