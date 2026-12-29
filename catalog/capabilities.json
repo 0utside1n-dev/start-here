@@ -1,8 +1,8 @@
 {
   "schema_version": "0.1",
-  "catalog_version": "0.6",
+  "catalog_version": "0.7",
   "capabilities": [
-    {"id":"workspace.core","title":"Portable record and handoff","level_hint":0,"status":"documented","requires":[],"optional":[],"recipe":"START-HERE.md","version":"0.5"},
+    {"id":"workspace.core","title":"Portable record and handoff","level_hint":0,"status":"documented","requires":[],"optional":[],"recipe":"START-HERE.md","version":"0.6"},
     {"id":"storage.files","title":"Private file workspace","level_hint":1,"status":"local-helper","requires":["workspace.core"],"optional":["host.project"],"recipe":"recipes/files.md","version":"0.2"},
     {"id":"host.project","title":"Native project or shared library","level_hint":1,"status":"documented","requires":["workspace.core"],"optional":["storage.files"],"recipe":"recipes/files.md","version":"0.1"},
     {"id":"registry.repo","title":"Git event registry with SQLite projection","level_hint":2,"status":"local-tested","requires":["workspace.core"],"optional":["storage.files","repo.github","connector.composio"],"recipe":"recipes/repo-registry.md","version":"0.4"},
@@ -23,7 +23,7 @@
     {"id":"collaboration.inbox","title":"Optional authenticated messaging and wake service","level_hint":5,"status":"candidate","requires":["collaboration.manual"],"optional":["registry.worker.adopt","registry.worker.install","collaboration.local-inbox"],"recipe":"recipes/collaboration.md","version":"0.1"}
   ],
   "modules": [
-    {"id":"context.navigation","kind":"context","title":"Context discovery","path":"playbooks/context.md","requires":["workspace.core"],"triggers":["session_start","capability_change","tool_select"],"version":"0.3"},
+    {"id":"context.navigation","kind":"context","title":"Context discovery","path":"playbooks/context.md","requires":["workspace.core"],"triggers":["session_start","capability_change","tool_select"],"version":"0.4"},
     {"id":"playbook.handoff","kind":"playbook","title":"Handoff","path":"playbooks/handoff.md","requires":["workspace.core"],"triggers":["session_start","checkpoint","finish","handoff"],"version":"0.2"},
     {"id":"playbook.decisions","kind":"playbook","title":"Decisions and authorization","path":"playbooks/decisions.md","requires":["workspace.core"],"triggers":["decision","connect","install","publish","spend","deploy","migrate"],"version":"0.2"},
     {"id":"playbook.save","kind":"playbook","title":"Save and verify","path":"playbooks/save-verify.md","requires":["workspace.core"],"triggers":["save","install","deploy","migrate","finish","claim"],"version":"0.2"},
@@ -32,7 +32,7 @@
     {"id":"playbook.recovery","kind":"playbook","title":"Recovery","path":"playbooks/recovery.md","requires":["workspace.core"],"triggers":["install","deploy","migrate","revoke","recover"],"version":"0.3"},
     {"id":"playbook.claims","kind":"playbook","title":"Claims and collaboration","path":"playbooks/claims.md","requires":["workspace.core"],"triggers":["claim","handoff","collaborate"],"version":"0.2"},
     {"id":"skill.handoff","kind":"skill","title":"Optional handoff skill wrapper","path":"skills/handoff/SKILL.md","requires":["workspace.core"],"triggers":["skill_handoff"],"version":"0.1"},
-    {"id":"tool.local-helper","kind":"tool","title":"Local planner and generator","path":"tools/README.md","requires":["workspace.core"],"triggers":["generate","diagnose"],"version":"0.4"},
+    {"id":"tool.local-helper","kind":"tool","title":"Local planner and generator","path":"tools/README.md","requires":["workspace.core"],"triggers":["generate","diagnose"],"version":"0.5"},
     {"id":"connector.google-route","kind":"connector","title":"Google route outline","path":"recipes/sheets.md","requires":["connector.google"],"triggers":["connect"],"version":"0.1"},
     {"id":"plugin.discovery","kind":"plugin","title":"Optional package discovery and vetting","path":"playbooks/tool-discovery.md","requires":["workspace.core"],"triggers":["plugin_select"],"version":"0.2"},
     {"id":"runtime.worker","kind":"runtime","title":"Worker interface and source candidate","path":"recipes/worker.md","requires":["registry.gateway"],"triggers":["deploy","connect","claim"],"version":"0.1"},

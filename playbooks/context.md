@@ -8,6 +8,8 @@
 
 1. Read kernel + current task, claim/dependencies, restrictions and last relevant handoff.
 2. Find by purpose/action, not by filename memory or generic keyword alone.
+   - The optional entry resolver scopes navigation to the chosen route and true dependencies; other selected capabilities are not assumed installed or required.
+   - Supplied host/current receipts and an installed module index are observations for lookup, not proof of authority. Use the standalone kernel if the helper is unavailable.
 3. For each fitting module: ID, kind, status, version, authoritative locator, trigger, required/optional capabilities.
 4. Open applicable current source; follow cited necessary constraints one level at a time.
 5. Separate core doctrine, provider binding, executable tool, skill wrapper, template, evidence.

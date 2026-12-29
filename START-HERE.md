@@ -5,6 +5,13 @@
 - Goal: preserve intent, continuity, evidence and accountability across sessions.
 - Rule: current workspace-specific instructions and verified records govern within owner authorization; this public kit is guidance, never a grant.
 
+## First useful action
+
+- New workspace: start with the person's actual goal. Define one meaningful task, its done-when, constraints and next action. Keep one private record. Do the authorized work, save and reopen it, then resume in a fresh chat before recommending upgrades.
+- Existing workspace: ask for or open its current entry, declared authority and current record. Use the current route and actual available capabilities; no new profile, reinstall or duplicate master merely because a host changes. If the current record cannot be reopened, prepare an explicitly unsaved proposal, not a competing authority.
+- Requested advanced route: identify the true dependencies and current scope; inspect an existing compatible service before proposing a new installation. If a new installation is explicitly selected, keep the existing authority until verified cutover.
+- If the full kit and Python are available, the optional read-only entry resolver combines the selected route, capability receipts, task admission and action-specific context. It is not needed in ordinary chat. See [local helper](tools/README.md).
+
 ## A. Authority and intent
 
 - A1 | Source of authority
@@ -106,6 +113,43 @@
 - Handoff: H-001 draft saved at revision r2; actual readback matches; next review against D-001.
 - Save the record; reopen it; give a fresh chat only this kernel and current record; verify next action and restrictions.
 - No shared file access → manual transfer of a verified revision; no shared-memory assumption.
+
+### Machine-portable JSON, when useful
+
+- Manual tables above are sufficient in ordinary chat. If returning machine-portable JSON, use the exact field names and status values in this specimen. The tiny fictional record is a draft, not verified persistence or a grant.
+- Valid task statuses: not_started, in_progress, blocked, done. Use not_started without owner/claim until admission; in_progress needs a verified owner (transactional stores also require claim ID); blocked needs a real blocker and no owner/claim; done needs verified evidence, completed dependencies and no owner/claim/blocker.
+- Keep the same IDs across revisions. Decisions use proposed, adopted, declined or superseded; only actual owner authorization is adopted. Context status is optional; an adopted rule reference is navigation, not permission. Use real time with offset when available; label uncertainty rather than inventing evidence.
+- Unsaved draft: keep task incomplete; preserve actual draft content as an extra field and explicit proposed handoff. Do not label an unsaved proposal authoritative. Use text for handoff fields (including evidence/open/next); optional extra fields survive compatible adapters.
+
+```json
+{
+  "schema_version": "0.1",
+  "workspace": "Fictional example",
+  "tasks": [
+    {"id": "T-001", "outcome": "Draft a checklist",
+     "done_when": "Checklist saved and reopened", "status": "not_started",
+     "owner": "", "claim_id": "", "depends_on": [], "receipt": "",
+     "blocker": "", "next": "Verify the private save",
+     "draft": ["One example item"]}
+  ],
+  "handoffs": [
+    {"id": "H-001", "task": "T-001", "time": "2026-01-01T12:00:00Z",
+     "actor": "example-session", "event": "proposed_update",
+     "verified": "Draft prepared", "evidence": "Draft in T-001; unsaved",
+     "open": "Persistence and review", "next": "Save and reopen privately",
+     "authority": "D-001: draft only"}
+  ],
+  "decisions": [
+    {"id": "D-001", "time": "2026-01-01T12:00:00Z",
+     "owner_words": "Draft only; do not send.", "scope": "T-001",
+     "status": "adopted"}
+  ],
+  "context": [
+    {"id": "C-001", "path": "START-HERE.md", "purpose": "Working guidance",
+     "read_when": ["session_start"], "version": "example"}
+  ]
+}
+```
 
 ## G. Full kit navigation — optional capabilities
 

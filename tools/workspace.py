@@ -169,6 +169,74 @@ def plan(target, action, profile=None, root=ROOT, current=None, now=None):
             "mutation": "none"}
 
 
+ENTRY_ROUTE = {"manual": "workspace.core", "files": "storage.files", "git": "registry.repo",
+               "github": "repo.github", "sheets": "registry.sheets", "worker": "registry.worker.adopt"}
+
+
+def entry(goal, host, profile=None, records=None, task_id=None, actor=None, target=None,
+          action="session_start", current=None, root=ROOT, now=None, index_path=None):
+    """One read-only starting point; prefer the declared authority, not an upgrade."""
+    if not all(isinstance(v, str) and v.strip() for v in (goal, host)):
+        raise ValueError("Owner goal and actual host label required")
+    caps, mods = catalog(root)
+    if action not in ACTIONS:
+        raise ValueError("Unknown action")
+    has_profile = profile is not None
+    profile = validate_profile(profile if has_profile else read_json(root / "templates/profile.json"), caps)
+    store = profile["authoritative_store"] if has_profile else None
+    if has_profile and records is not None and records.get("workspace") != profile.get("workspace"):
+        raise ValueError("Record workspace differs from declared profile")
+    if actor is not None and (not isinstance(actor, str) or not actor.strip()):
+        raise ValueError("Exact session label required")
+    if task_id is not None and (records is None or actor is None):
+        raise ValueError("Selected task needs supplied records and actor label")
+    route = target if target is not None else ENTRY_ROUTE.get(store, "workspace.core")
+    if route not in caps:
+        raise ValueError("Unknown selected capability")
+    # The chosen action needs the route and its actual dependencies, not every installed option.
+    # Keep observations/destinations, but do not load unrelated selected module chains.
+    narrowed = {**profile, "selected": dependencies(route, caps)}
+    current = {} if current is None else current
+    if not isinstance(current, dict) or set(current) - set(caps):
+        raise ValueError("Invalid current operation context")
+    host_current = {k: v for k, v in current.items() if isinstance(v, dict) and v.get("host") == host}
+    route_plan = plan(route, action, narrowed, root=root, current=host_current, now=now)
+    record_report = verify_records(records) if records is not None else None
+    task = session_plan(records, task_id, actor, action, index_path) if task_id is not None else None
+    if task is not None:
+        # session_plan verifies the entire installed index/bundle, then entry narrows
+        # its navigation too. An unrelated installed pack is not a required read.
+        chosen = set(route_plan["navigation_capabilities"])
+        eligible = {m["id"]: m["version"] for m in mods.values()
+                    if action in m["triggers"] and set(m["requires"]) <= chosen}
+        installed = [m for m in task["installed_modules"] if m["id"] in eligible]
+        task["installed_module_version_mismatches"] = [m for m in installed if m["version"] != eligible[m["id"]]]
+        task["installed_modules"] = [m for m in installed if m["version"] == eligible[m["id"]]]
+    authority = "declared_needs_reopen" if has_profile else ("unselected_existing_record" if records is not None else "unselected_new_workspace")
+    candidate_only = target is not None and target != ENTRY_ROUTE.get(store, "workspace.core")
+    if candidate_only:
+        next_step = "Evaluate the requested route and true prerequisites; keep existing authority until verified owner-authorized adoption."
+    elif authority == "unselected_new_workspace":
+        next_step = "Begin one meaningful task in ordinary chat. Record outcome, done-when, scope and next action; select one private master record before claiming persistence."
+    elif records is None:
+        next_step = "Reopen the existing authoritative record, or confirm this is a new workspace before creating anything."
+    elif not has_profile:
+        next_step = "Identify and verify the authoritative source of the supplied snapshot before writing or resuming any claim."
+    elif task is not None:
+        next_step = "Use task admission, relevant records and route checks; reopen actual authority before claiming, resuming or writing."
+    else:
+        next_step = "Review supplied readiness and select the task that serves the owner goal; verify current authority and scope."
+    return {"goal": goal, "host": host, "action": action, "declared_store": store,
+            "authority_state": authority, "route": route, "candidate_only": candidate_only,
+            "route_plan": route_plan, "record_report": record_report, "task": task,
+            "other_selected_capabilities": [c for c in profile["selected"] if c not in route_plan["required_order"]],
+            "next_step": next_step,
+            "manual_fallback": "Prepare a private proposed update/handoff from verified records. If unable to reopen or save the existing authority, label it unsaved; do not silently make another store authoritative."
+                if has_profile or records is not None else "Use the standalone kernel and one private record; no account, connector, Python or upgrade is required.",
+            "authority": "Read-only route selection, not task assignment, claim, permission, install, publication or cutover.",
+            "mutation": "none"}
+
+
 CONTEXT_ACTIVE = {"adopted", "active", "in_use", "in use"}
 CONTEXT_CANDIDATE = {"candidate", "draft", "proposed"}
 CONTEXT_INACTIVE = CONTEXT_CANDIDATE | {"superseded", "revoked"}
@@ -641,6 +709,11 @@ def main():
     p = subs.add_parser("verify-bundle"); p.add_argument("path", type=Path); p.add_argument("--expected-revision")
     p = subs.add_parser("verify"); p.add_argument("records", type=Path)
     p = subs.add_parser("session"); p.add_argument("records", type=Path); p.add_argument("task"); p.add_argument("--actor", required=True); p.add_argument("--action", choices=sorted(ACTIONS), default="session_start"); p.add_argument("--index", type=Path)
+    p = subs.add_parser("entry")
+    p.add_argument("--goal", required=True); p.add_argument("--host", required=True)
+    p.add_argument("--profile", type=Path); p.add_argument("--records", type=Path); p.add_argument("--task"); p.add_argument("--actor")
+    p.add_argument("--target"); p.add_argument("--action", choices=sorted(ACTIONS), default="session_start")
+    p.add_argument("--operation-context", type=Path); p.add_argument("--index", type=Path)
     p = subs.add_parser("migration-plan")
     p.add_argument("source", type=Path); p.add_argument("archive", type=Path)
     p.add_argument("--source-backend", choices=sorted(MIGRATION_BACKENDS), required=True)
@@ -666,6 +739,11 @@ def main():
         elif args.command == "plan": result = plan(args.target, args.action, read_json(args.profile) if args.profile else None, current=read_json(args.operation_context) if args.operation_context else None)
         elif args.command == "verify": result = verify_records(read_json(args.records))
         elif args.command == "session": result = session_plan(read_json(args.records), args.task, args.actor,args.action,args.index)
+        elif args.command == "entry":
+            result = entry(args.goal, args.host, read_json(args.profile) if args.profile else None,
+                           read_json(args.records) if args.records else None, args.task, args.actor, args.target,
+                           args.action, read_json(args.operation_context) if args.operation_context else None,
+                           index_path=args.index)
         elif args.command == "migration-plan":
             result = migration_plan(migration_json(args.source), args.archive.read_bytes(), args.source_backend,
                                     args.source_ref, args.source_revision, args.target_backend, args.target_ref)

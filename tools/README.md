@@ -30,6 +30,16 @@
   - A `verified` observation's `receipt` object contains these five fields plus `id`, `capability_version`, `actions` (list of exact tested actions), `checked_at`, `expires_at` (timezone-aware ISO timestamps), `expected`, `actual`, `result: "pass"`. Choose validity appropriate to the actual check; no credential material. Historical string receipts are retained for traceability but never qualify a current operation. Missing, mismatched, expired, revoked or future-dated evidence does not qualify; keep the simpler route or recheck the actual operation. This is effect matching, not live authorization.
   - External setup scripts will be added as routes are qualified.
 
+## One entry resolver
+
+- No setup: `python3 tools/workspace.py entry --goal "Draft a checklist" --host "ordinary chat"`
+  - Returns the smallest route and next action, not an account requirement, permission or automatic task claim. In an actual ordinary chat use the standalone kernel directly; Python is optional.
+- Existing workspace: `python3 tools/workspace.py entry --goal "Continue the task" --host HOST_LABEL --profile PRIVATE_PROFILE.json --records CURRENT_EXPORT.json --task TASK_ID --actor SESSION_LABEL`
+  - Select only the declared store and true dependencies; unrelated selected capabilities are listed but not treated as installed or mandatory. The snapshot is not live authority. If profile or record is absent/mismatched, identify or reopen the source rather than starting a duplicate master.
+  - Add the actual separately observed `--operation-context PRIVATE_CURRENT_CONTEXT.json` and installed `--index PRIVATE_MODULE_INDEX.json` when available. The full supplied installed bundle is integrity-checked before its applicable modules are narrowed to the selected route; differing module versions are reported separately. Current host labels must match; missing/revoked/stale or changed scopes are unqualified, and the manual fallback remains an unsaved proposal when current authority cannot be reached.
+- Direct advanced route: add `--target registry.worker.install --action install` only when that is the selected outcome; for an existing declared Worker default is adoption, not deployment. A different explicit target is a candidate route; no switch, installation, connection or authorization takes place.
+- Choose the actual task from its goal/readiness and verify the current source before making consequential writes. The resolver never claims or decides owner scope.
+
 ## Optional repository registry
 
 - Generated folders are new private workspaces, not the public kit.
