@@ -1,4 +1,4 @@
-# Private transactional registry Worker — source candidate 0.1
+# Private transactional registry Worker — source candidate 0.2
 
 - A small, single-workspace D1-backed HTTP adapter for the portable records and operation format in [records](../docs/records.md) and [Git operation contract](../docs/git-registry.md).
   - The source is supplied for qualification.
@@ -19,7 +19,7 @@
 - All operations target one D1 database, one workspace.
   - Reads use the direct D1 primary binding, not replicas.
   - SQL triggers reject updates/deletes to history; administrators controlling the database remain trusted and can change its schema.
-  - No active claim expiry or takeover is implemented; release explicitly while the owning identity is authorized.
+  - No active claim expiry or automatic takeover. Use normal release or exact audited recovery.
 - Each event stores a full snapshot (bounded to 256 KiB UTF-8; operation bounded to 64 KiB).
   - This intentionally favors a simple atomic invariant over cost and storage efficiency.
   - It is for small workspaces and not a promise of scaling, real-time delivery or provider capacity.
@@ -28,12 +28,13 @@
   - The JavaScript reducer validates the shared schema (including task/dependency and append-only context lifecycle invariants) and operations; it is not claimed byte-identical to Python; malformed timestamp and duplicate-key parsing can differ.
   - Only send validated, unambiguous portable JSON.
   - Canonical identity uses sorted object keys and parsed JSON values, with a bounded nesting depth and safe integer range.
-  - Initial import rejects active claims; release them at the previous authority.
+  - Initial import rejects active claims; resolve them at the previous authority.
   - It supplies missing revision/empty claim fields and removes the Git backend authority marker while keeping portable records.
 - Distinct high-entropy bearer credentials hash to configured distinct identities.
   - All configured identities read all workspace records, **not per-task data isolation**.
   - The reader role cannot write; worker role can claim/progress/complete/block/release only its configured task IDs (or explicit all-task scope) and only its own active claim.
-  - Admin can also initialize, create tasks, edit dependencies, unblock, append decisions/context and operate its own claims.
+  - Admin can also initialize, create tasks, edit dependencies, unblock, append decisions/context, execute a specifically authorized recover_claim, and operate its own claims.
+  - Recovery requires an adopted task-scoped decision binding the exact prior holder, claim ID, revision and authenticated recovery actor; worker/reader roles cannot perform it. It releases the claim, retains history and invalidates stale claim writes; it does not revoke the old actor credential. See the [recovery contract](../docs/git-registry.md#audited-lost-claim-recovery).
   - Server enforces actor equality; caller-supplied roles are ignored.
   - This does not prove that words attributed to an owner are actually authorized; admin remains responsible for recording authority accurately.
   - No credential issuance, delegated role creation, CORS, external contacts, messaging or wake action.
@@ -93,7 +94,7 @@
 
 | Method / path | Result |
 |---|---|
-| GET /v1/capabilities | Interface/schema version, authenticated actor, role, write scope, explicit candidate flag |
+| GET /v1/capabilities | Interface 0.2 / schema 0.1, authenticated actor, role, write scope, explicit candidate flag |
 | POST /v1/initialize | Admin only; portable state body, one base event, exact retry only; no active claims |
 | GET /v1/export | Current sequence and portable state; extract state for file/Sheets/Git export |
 | POST /v1/operations | One operation using existing op_id/actor/time/kind/task/expected_revision/claim_id/data shape |
@@ -118,7 +119,8 @@
 - A portable state-only import creates a new base event and does not retain old event receipts; archive the verified original history and record the seam explicitly.
   - Freeze previous writers and release active claims before a separately authorized cutover.
   - One authoritative writer only.
-  - Retain rollback to the former authority; never run both systems as writers.
+  - Retain rollback to the former authority only while the target has not advanced and the former source is unchanged. Otherwise rehearse a reverse migration from the latest target. Never run both systems as writers.
+  - The common offline migration plan and verification are described in the [recovery playbook](../playbooks/recovery.md). They compare supplied records and archive bytes, not real host access or freeze state.
 
 ## Official references
 

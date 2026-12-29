@@ -84,6 +84,60 @@ def verify_state(state):
     return state
 
 
+RECOVERY_BINDING = {"task", "prior_owner", "claim_id", "expected_revision", "authorized_actor"}
+
+
+def recovery_binding(decision, task, actor=None):
+    """Verify a recorded exact owner authorization, not the owner's identity."""
+    binding = decision.get("recovery")
+    require(isinstance(binding, dict) and set(binding) == RECOVERY_BINDING and
+            decision.get("status") == "adopted" and string(decision.get("owner_words")) and timestamp(decision.get("time")) and
+            decision.get("scope") == task["id"] and task["status"] == "in_progress" and
+            binding["task"] == task["id"] and binding["prior_owner"] == task["owner"] and
+            binding["claim_id"] == task["claim_id"] and type(binding["expected_revision"]) is int and
+            binding["expected_revision"] == task["revision"] and string(binding["authorized_actor"]) and
+            (actor is None or actor == binding["authorized_actor"]),
+            "Recovery authorization does not match the exact active claim and actor")
+    return binding
+
+
+def recovery_authorization(decisions, decision_id, task, actor):
+    require(identifier(decision_id), "Recovery requires an exact adopted decision ID")
+    decision = next((d for d in decisions if d["id"] == decision_id), None)
+    require(decision is not None, "Recovery authorization not found")
+    # An adopted replacement can explicitly supersede a proposal that in turn supersedes
+    # an older grant. A declined proposal alone does not withdraw the original grant.
+    by_id = {d["id"]: d for d in decisions}
+    def references(record):
+        refs = record.get("supersedes", [])
+        if isinstance(refs, str):
+            return [refs]
+        return [ref for ref in refs if isinstance(ref, str)] if isinstance(refs, list) else []
+    for replacement in decisions:
+        status = replacement.get("status")
+        if status not in ("adopted", "declined", "superseded"):
+            continue
+        pending, seen = references(replacement), set()
+        while pending:
+            ref = pending.pop()
+            require(ref != decision_id, "Recovery authorization superseded")
+            if ref in seen:
+                continue
+            seen.add(ref)
+            prior = by_id.get(ref, {})
+            if status == "adopted" and prior.get("status") == "proposed":
+                pending.extend(references(prior))
+    return recovery_binding(decision, task, actor)
+
+
+def checked_handoff(handoff):
+    require(isinstance(handoff, dict) and set(handoff) == {
+        "id", "time", "verified", "evidence", "open", "next", "authority"}, "Invalid handoff fields")
+    require(identifier(handoff["id"]) and timestamp(handoff["time"]) and all(string(handoff[k]) for k in
+            ("time", "verified", "evidence", "open", "next", "authority")), "Incomplete handoff")
+    return handoff
+
+
 def apply_operation(state, op):
     verify_state(state)
     require(isinstance(op, dict) and set(op) == OP_FIELDS, "Invalid operation fields")
@@ -112,10 +166,13 @@ def apply_operation(state, op):
     elif kind in {"decision", "context"}:
         require(task_id is None and expected is None and claim is None, "Standalone record cannot change a task")
         if kind == "decision":
-            fields(("id", "time", "owner_words", "scope", "status"), ("supersedes",))
+            fields(("id", "time", "owner_words", "scope", "status"), ("supersedes", "recovery"))
             text_fields("id", "time", "owner_words", "scope", "status")
             require(timestamp(data["time"]), "Invalid decision time")
             require(data["status"] in {"proposed", "adopted", "declined", "superseded"}, "Invalid decision status")
+            if "recovery" in data:
+                require(data["scope"] in tasks, "Recovery decision needs an existing task scope")
+                recovery_binding(data, tasks[data["scope"]])
             collection = "decisions"
         else:
             fields(("id", "path", "purpose", "read_when", "version"), ("trust", "status", "supersedes"))
@@ -146,15 +203,20 @@ def apply_operation(state, op):
                 require(task["status"] == "not_started" and isinstance(data["depends_on"], list),
                         "Dependency edits require an unclaimed not-started task")
                 task["depends_on"] = data["depends_on"]
+        elif kind == "recover_claim":
+            # Only the trusted designated publisher may execute this transition. The Worker separately enforces admin role.
+            fields(("decision_id", "handoff"))
+            require(task["status"] == "in_progress" and claim == task["claim_id"], "Missing or stale claim for recovery")
+            binding = recovery_authorization(result["decisions"], data["decision_id"], task, op["actor"])
+            handoff = checked_handoff(data["handoff"])
+            result["handoffs"].append({**handoff, "task": task_id, "actor": op["actor"], "event": kind,
+                "recovery": {**binding, "decision_id": data["decision_id"]}})
+            task.update(status="not_started", owner="", claim_id="", next=handoff["next"])
         elif kind in {"progress", "complete", "block", "release"}:
             require(task["status"] == "in_progress" and task["owner"] == op["actor"] and
                     claim == task["claim_id"], "Missing or stale claim")
             fields(("handoff",))
-            handoff = data["handoff"]
-            require(isinstance(handoff, dict) and set(handoff) == {
-                "id", "time", "verified", "evidence", "open", "next", "authority"}, "Invalid handoff fields")
-            require(identifier(handoff["id"]) and timestamp(handoff["time"]) and all(string(handoff[k]) for k in
-                    ("time", "verified", "evidence", "open", "next", "authority")), "Incomplete handoff")
+            handoff = checked_handoff(data["handoff"])
             result["handoffs"].append({**handoff, "task": task_id, "actor": op["actor"], "event": kind})
             task["next"] = handoff["next"]
             if kind == "complete":

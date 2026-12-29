@@ -14,6 +14,7 @@
   - Append corrections with a reference instead of rewriting history.
 - Decision: stable ID, date, owner words or reference, exact scope, status and supersession.
   - Distinguish owner authorization from assistant interpretation and a proposed choice.
+  - Optional recovery binding: an adopted task-scoped decision may bind task, prior_owner, claim_id, expected_revision and authorized_actor. The recovery handoff preserves those fields and decision_id. See the Git operation contract; this records exact authorization, not authenticated owner identity.
 - Context: stable ID, path/reference, purpose, action trigger, version and optional trust/lifecycle status. A context card is not a permission grant.
   - Trigger: nonempty text or a nonempty list of distinct text values; exact action match selects a current adopted record.
   - Lifecycle (case-insensitive status, stored unchanged): candidate/draft/proposed = not selected; adopted/active/in_use (also legacy alias in use) = eligible for exact-action navigation; revoked/superseded = inactive. Missing status = legacy lookup-only; verify current authority before relying on it.
@@ -22,7 +23,7 @@
 - Profile: selected capabilities, observed state/receipts, storage authority, private destination references. No tokens or credentials.
 - JSON export: keep schema version, all collections and original IDs; preserve unknown fields on migration.
   - Check duplicates, links and counts before adopting a new writer.
-  - Take a recoverable backup first.
+  - Take a recoverable backup first. A state-only import does not retain source operation receipts; archive and verify full history separately. See the [migration rehearsal](../playbooks/recovery.md).
 
 - See `examples/event.json`.
   - The starter validator checks IDs, references, lifecycle, claim/dependency invariants, cycles and done-task receipts; it is not a transactional database or an access control system.

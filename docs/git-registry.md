@@ -19,9 +19,9 @@
 - Same ID and same payload = already applied, verified.
   - Same ID, different payload = refused. A new task revision refutes a previously staged overlapping task edit.
   - Missing dependency/cycle or invalid state = refused.
-- No automatic claim timeout; an abandoned claim needs the owning actor's verified release or a deliberate owner-authorized recovery outside this preview.
+- No automatic claim timeout; an abandoned claim needs the owning actor's verified release or the exact owner-authorized recovery described below.
   - Do not impersonate a prior actor.
-  - This limitation is a reason to choose a real transactional service for unattended collaboration.
+  - The designated publisher is trusted; use a separately qualified authenticated service for enforced role separation.
 
 | kind | task / expected_revision / claim_id | data |
 |---|---|---|
@@ -30,10 +30,11 @@
 | progress | active task ID / current integer / verified claim ID | handoff |
 | complete | active task ID / current integer / verified claim ID | handoff, with nonempty evidence; releases claim |
 | release | active task ID / current integer / verified claim ID | handoff; returns task to not_started |
+| recover_claim | active task ID / current integer / exact old claim ID | decision_id, handoff; release to not_started |
 | block | active task ID / current integer / verified claim ID | handoff, open states blocker; releases claim |
 | unblock | blocked task ID / current integer / null | reason, next |
 | dependencies | unclaimed not-started task ID / current integer / null | depends_on (existing task IDs; cycles refused) |
-| decision | null / null / null | id, time, owner_words, scope, status (proposed/adopted/declined/superseded), optional supersedes |
+| decision | null / null / null | id, time, owner_words, scope, status (proposed/adopted/declined/superseded), optional supersedes, recovery |
 | context | null / null / null | id, path, purpose, read_when (text or list), version, optional trust/status/supersedes (ID or list) |
 
 - Handoff object: id, time (ISO 8601), verified, evidence, open, next, authority.
@@ -43,10 +44,18 @@
   - Decision/context entries are appended and corrections reference the superseded ID; context lifecycle follows the [portable contract](records.md) including draft and revocation. Entries never authorize actions on their own.
   - Export includes claim and revision metadata; preserve it until a consciously verified migration resolves claims.
 
+## Audited lost-claim recovery
+
+- First verify the current claim, revision, prior holder, remaining work and actual owner decision. Prefer the normal holder release when available.
+- The trusted publisher appends an adopted decision scoped exactly to the task with nonempty owner words and a recovery object containing exactly task, prior_owner, claim_id, expected_revision, authorized_actor. The binding must match the current active claim.
+- The named recovery actor submits recover_claim with the same task, exact revision, old claim ID, decision_id and complete handoff. A missing, superseded (adopted/declined/superseded replacement), stale, wrong-actor or wrong-claim authorization is refused. A proposed or declined proposal alone does not revoke an adopted decision; an adopted replacement of a proposal that explicitly supersedes the grant also retires it. Explicit withdrawal should directly reference the adopted authorization.
+- The result releases rather than transfers the claim, increments revision and appends a handoff recording the actual recovery actor, prior holder, old claim, exact decision and revision. Old claim mutations fail; a new claim must follow normal admission. This is not credential revocation: separately revoke and verify denial if the previous actor must be barred from future claims.
+- Retain the decision, recovery event and resulting receipt. The adapter validates binding and append/replay, not owner identity, consent or the accuracy of supplied evidence. Existing event-format 0.1 readers need updated reducer support before replaying a recovery event.
+
 - SQLite tables: records (all JSON), tasks, dependencies, operations, metadata; ready view filters completed dependencies.
   - Projection verifies integrity, tip and record payload readback.
   - Never commit the SQLite file; rebuild into a new path. A normal chat can resume from the JSON export plus relevant evidence and scope.
-  - To import a previous store later, validate and reconcile all records; no automatic live import yet.
+  - For isolated migration, compare archived/replayed source and candidate readback with the [recovery playbook](../playbooks/recovery.md); no automatic live import.
 
 ## Connected publication
 

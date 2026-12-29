@@ -160,6 +160,26 @@ test("HTTP identity, task scope, retry and receipts: "+label,{skip:Binding===Loc
   const sameResults=await Promise.all([call("writer-two","/v1/operations",same),call("writer-two","/v1/operations",same)]);
   assert.deepEqual(sameResults.map(r=>r.status).sort(),[200,201]);
   assert.equal(sameResults[0].result.sequence,sameResults[1].result.sequence);
+  // Recovery is separately authorized by an exact adopted decision and the real admin identity.
+  const recoveryBinding={task:"T-3",prior_owner:"writer-two",claim_id:"same-race",expected_revision:1,authorized_actor:"administrator"};
+  const recoveryDecision=operation("decision",null,null,null,{id:"D-recover",time:stamp,owner_words:"Release the exact abandoned synthetic claim",scope:"T-3",status:"adopted",recovery:recoveryBinding},"decision-recover","administrator");
+  const recoveryOp=operation("recover_claim","T-3",1,"same-race",{decision_id:"D-recover",handoff:{id:"H-recover",time:stamp,verified:"Reconciled abandoned claim",evidence:"Synthetic checkpoint receipt",open:"Continue work",next:"Reopen task",authority:"D-recover"}},"recover-three","administrator");
+  assert.equal((await call("administrator","/v1/operations",recoveryOp)).status,409);
+  assert.equal((await call("writer-two","/v1/operations",{...recoveryDecision,actor:"writer-two"})).status,403);
+  assert.equal((await call("administrator","/v1/operations",recoveryDecision)).status,201);
+  assert.equal((await call("writer-two","/v1/operations",{...recoveryOp,actor:"writer-two"})).status,403);
+  assert.equal((await call("reader","/v1/operations",{...recoveryOp,actor:"reader"})).status,403);
+  assert.equal((await call("administrator","/v1/operations",{...recoveryOp,claim_id:"wrong-claim"})).status,409);
+  assert.equal((await call("administrator","/v1/operations",recoveryOp)).status,201);
+  assert.equal((await call("administrator","/v1/operations",recoveryOp)).status,200);
+  const recovered=(await call("reader","/v1/export")).result.state;
+  assert.equal(recovered.tasks.find(t=>t.id==="T-3").status,"not_started");
+  assert.equal(recovered.handoffs.at(-1).actor,"administrator");
+  assert.deepEqual(recovered.handoffs.at(-1).recovery,{...recoveryBinding,decision_id:"D-recover"});
+  const late=operation("progress","T-3",2,"same-race",{handoff:{...recoveryOp.data.handoff,id:"H-late"}},"stale-three","writer-two");
+  assert.equal((await call("writer-two","/v1/operations",late)).status,409);
+  assert.equal((await call("writer-three","/v1/operations",claim("T-3","new-claim","writer-three",2))).status,201);
+  assert.equal((await call("writer-two","/v1/operations",{...late,expected_revision:3})).status,409);
   const last=await call("reader","/v1/export");
   assert.equal(last.result.state.tasks.length,3);
   const events=[];

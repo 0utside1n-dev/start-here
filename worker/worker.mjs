@@ -94,7 +94,7 @@ export default {
       if (!(method==="GET" && ["/v1/event","/v1/operation"].includes(path)))
         check(url.search === "","Unexpected query parameters");
       if (method==="GET" && path==="/v1/capabilities")
-        return json({service:"portable-registry-worker",interface_version:"0.1",schema_version:"0.1",
+        return json({service:"portable-registry-worker",interface_version:"0.2",schema_version:"0.1",
           actor:actor.actor,role:actor.role,write_tasks:actor.role==="worker"?actor.tasks:(actor.role==="admin"?"*":[]),
           workspace_read_scope:"all_records",candidate:true});
       if (method==="GET" && path==="/v1/export") return json(await current(db));

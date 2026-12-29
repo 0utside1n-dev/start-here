@@ -140,8 +140,45 @@ export function validateOperation(op) {
   check(exactFields(op, ["op_id","actor","time","kind","task","expected_revision","claim_id","data"]), "Invalid operation fields");
   check(identifier(op.op_id) && text(op.actor) && time(op.time) && obj(op.data), "Invalid operation identity/time/data");
   check(op.claim_id === null || identifier(op.claim_id), "Invalid claim ID");
-  check(["create","claim","progress","complete","block","release","unblock","dependencies","decision","context"].includes(op.kind), "Unknown operation kind");
+  check(["create","claim","progress","complete","block","release","unblock","dependencies","decision","context","recover_claim"].includes(op.kind), "Unknown operation kind");
   canonical(op, 65536);
+}
+
+const recoveryFields = ["task","prior_owner","claim_id","expected_revision","authorized_actor"];
+function recoveryBinding(decision, task, actor) {
+  const binding = decision.recovery;
+  check(exactFields(binding,recoveryFields) && decision.status === "adopted" && text(decision.owner_words) && time(decision.time) &&
+    decision.scope === task.id && task.status === "in_progress" && binding.task === task.id && binding.prior_owner === task.owner &&
+    binding.claim_id === task.claim_id && safeInt(binding.expected_revision) && binding.expected_revision === task.revision &&
+    text(binding.authorized_actor) && (actor === undefined || actor === binding.authorized_actor),
+    "Recovery authorization does not match the exact active claim and actor",409);
+  return binding;
+}
+function recoveryAuthorization(decisions, id, task, actor) {
+  check(identifier(id), "Recovery requires an exact adopted decision ID");
+  const decision = decisions.find(d => d.id === id);
+  check(decision, "Recovery authorization not found",409);
+  const byId = new Map(decisions.map(d=>[d.id,d]));
+  const references = d => typeof d.supersedes === "string" ? [d.supersedes] :
+    Array.isArray(d.supersedes) ? d.supersedes.filter(ref=>typeof ref==="string") : [];
+  for (const replacement of decisions) {
+    if (!["adopted","declined","superseded"].includes(replacement.status)) continue;
+    const pending=references(replacement), seen=new Set();
+    while (pending.length) {
+      const ref=pending.pop();
+      check(ref!==id,"Recovery authorization superseded",409);
+      if (seen.has(ref)) continue;
+      seen.add(ref);
+      const prior=byId.get(ref);
+      if (replacement.status==="adopted" && prior?.status==="proposed") pending.push(...references(prior));
+    }
+  }
+  return recoveryBinding(decision,task,actor);
+}
+function checkedHandoff(h) {
+  check(exactFields(h,["id","time","verified","evidence","open","next","authority"]) &&
+    identifier(h.id) && time(h.time) && Object.values(h).every(text), "Incomplete handoff");
+  return h;
 }
 
 export function applyOperation(source, op) {
@@ -159,9 +196,13 @@ export function applyOperation(source, op) {
   } else if (kind === "decision" || kind === "context") {
     check(op.task === null && op.expected_revision === null && op.claim_id === null, "Standalone record cannot change a task");
     if (kind === "decision") {
-      fields(["id","time","owner_words","scope","status"],["supersedes"]);
+      fields(["id","time","owner_words","scope","status"],["supersedes","recovery"]);
       texts("id","time","owner_words","scope","status");
       check(time(data.time) && ["proposed","adopted","declined","superseded"].includes(data.status), "Invalid decision time/status");
+      if (Object.hasOwn(data,"recovery")) {
+        check(tasks.has(data.scope), "Recovery decision needs an existing task scope");
+        recoveryBinding(data,tasks.get(data.scope));
+      }
     } else {
       fields(["id","path","purpose","read_when","version"],["trust","status","supersedes"]);
       texts("id","path","purpose","version");
@@ -189,12 +230,17 @@ export function applyOperation(source, op) {
         check(t.status === "not_started" && Array.isArray(data.depends_on), "Dependency edits require an unclaimed not-started task",409);
         t.depends_on = data.depends_on;
       }
+    } else if (kind === "recover_claim") {
+      fields(["decision_id","handoff"]);
+      check(t.status === "in_progress" && op.claim_id === t.claim_id, "Missing or stale claim for recovery",409);
+      const binding = recoveryAuthorization(s.decisions,data.decision_id,t,op.actor);
+      const h = checkedHandoff(data.handoff);
+      s.handoffs.push({...h,task:t.id,actor:op.actor,event:kind,recovery:{...binding,decision_id:data.decision_id}});
+      Object.assign(t,{status:"not_started",owner:"",claim_id:"",next:h.next});
     } else {
       check(t.status === "in_progress" && t.owner === op.actor && t.claim_id === op.claim_id, "Missing or stale claim",409);
       fields(["handoff"]);
-      const h = data.handoff;
-      check(exactFields(h,["id","time","verified","evidence","open","next","authority"]) &&
-        identifier(h.id) && time(h.time) && Object.values(h).every(text), "Incomplete handoff");
+      const h = checkedHandoff(data.handoff);
       s.handoffs.push({...h,task:t.id,actor:op.actor,event:kind});
       t.next = h.next;
       if (kind === "complete") {

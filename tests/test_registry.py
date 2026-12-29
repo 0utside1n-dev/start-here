@@ -152,6 +152,67 @@ class RegistryTests(RegistryFixture):
         self.assertEqual(json.loads(output), self.state())
         self.assertTrue((self.workspace/".start-here/docs/git-registry.md").is_file())
 
+    def test_recovery_requires_adopted_exact_claim_and_records_actual_actor(self):
+        self.put(create("T-A"))
+        self.put(op("claim-lost","claim","T-A",0,actor="lost-holder"))
+        binding = {"task":"T-A","prior_owner":"lost-holder","claim_id":"claim-lost",
+                   "expected_revision":1,"authorized_actor":"administrator"}
+        decision = {"id":"D-Recovery","time":TIME,"owner_words":"Release this exact lost claim",
+                    "scope":"T-A","status":"adopted","recovery":binding}
+        recovery = op("recover-lost","recover_claim","T-A",1,"claim-lost",
+                      {"decision_id":"D-Recovery",**handoff("recovery")},actor="administrator")
+        with self.assertRaisesRegex(ValueError,"not found"):
+            self.put(recovery)
+        with self.assertRaisesRegex(ValueError,"exact active claim"):
+            self.put(op("bad-decision","decision",data={**decision,"recovery":{**binding,"prior_owner":"wrong"}}))
+        self.put(op("recovery-decision","decision",data=decision,actor="administrator"))
+        with self.assertRaisesRegex(ValueError,"exact active claim and actor"):
+            self.put({**recovery,"actor":"another-administrator"})
+        with self.assertRaisesRegex(ValueError,"stale claim"):
+            self.put({**recovery,"claim_id":"different"})
+        self.put(recovery)
+        state = self.state()
+        self.assertEqual(state["tasks"][0]["status"],"not_started")
+        self.assertEqual(state["tasks"][0]["revision"],2)
+        self.assertEqual(state["handoffs"][-1]["actor"],"administrator")
+        self.assertEqual(state["handoffs"][-1]["recovery"],{**binding,"decision_id":"D-Recovery"})
+        self.assertTrue(self.put(recovery)["already_present"])
+        with self.assertRaisesRegex(ValueError,"stale claim"):
+            self.put(op("old-progress","progress","T-A",2,"claim-lost",handoff("late"),actor="lost-holder"))
+        self.put(op("successor-claim","claim","T-A",2,actor="successor"))
+        with self.assertRaisesRegex(ValueError,"stale claim"):
+            self.put(op("old-complete","complete","T-A",3,"claim-lost",handoff("late-complete"),actor="lost-holder"))
+        self.assertEqual(self.state()["tasks"][0]["owner"],"successor")
+
+    def test_recovery_superseded_or_stale_decision_denied(self):
+        self.put(create("T-A")); self.put(op("claim-a","claim","T-A",0))
+        binding = {"task":"T-A","prior_owner":"session-a","claim_id":"claim-a","expected_revision":1,"authorized_actor":"administrator"}
+        decision = {"id":"D-1","time":TIME,"owner_words":"Release exact claim","scope":"T-A","status":"adopted","recovery":binding}
+        self.put(op("auth","decision",data=decision,actor="administrator"))
+        self.put(op("deny","decision",data={"id":"D-2","time":TIME,"owner_words":"Withdraw recovery","scope":"T-A",
+                    "status":"superseded","supersedes":"D-1"},actor="administrator"))
+        with self.assertRaisesRegex(ValueError,"superseded"):
+            self.put(op("recover","recover_claim","T-A",1,"claim-a",{"decision_id":"D-1",**handoff("recover")},actor="administrator"))
+        self.put(op("auth2","decision",data={**decision,"id":"D-3"},actor="administrator"))
+        self.put(op("holder-progress","progress","T-A",1,"claim-a",handoff("still-active")))
+        with self.assertRaisesRegex(ValueError,"exact active claim"):
+            self.put(op("recover-stale","recover_claim","T-A",2,"claim-a",{"decision_id":"D-3",**handoff("stale")},actor="administrator"))
+        self.assertEqual(self.state()["tasks"][0]["owner"],"session-a")
+
+    def test_recovery_adopted_proposal_chain_withdraws_grant(self):
+        self.put(create("T-A")); self.put(op("claim-a","claim","T-A",0))
+        binding = dict(task="T-A",prior_owner="session-a",claim_id="claim-a",expected_revision=1,authorized_actor="admin")
+        def decision(id,status,**extra):
+            return op("record-"+id,"decision",data=dict(id=id,time=TIME,owner_words="Synthetic decision",scope="T-A",status=status,**extra),actor="admin")
+        self.put(decision("D-grant","adopted",recovery=binding))
+        self.put(decision("D-proposal","proposed",supersedes="D-grant"))
+        self.put(decision("D-decline","declined",supersedes="D-proposal"))
+        recovery=op("recover","recover_claim","T-A",1,"claim-a",dict(decision_id="D-grant",**handoff("recover")),"admin")
+        self.assertFalse(r.append_local(self.workspace,recovery,False)["applied"])
+        self.put(decision("D-proposal2","proposed",supersedes="D-grant"))
+        self.put(decision("D-adoption","adopted",supersedes="D-proposal2"))
+        with self.assertRaisesRegex(ValueError,"superseded"): self.put(recovery)
+
     def test_invalid_time_and_data(self):
         invalid = create("T-A"); invalid["time"]="yesterday"
         with self.assertRaises(ValueError): self.put(invalid)
