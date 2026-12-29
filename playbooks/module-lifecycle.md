@@ -26,3 +26,11 @@
 6. Adoption → demonstrate actual use; unrun test remains unrun.
 7. Retain previous revision and replacement reference; revoke invalid capability observations.
 8. Do not change user rules or grant new permissions by installing a module.
+
+## Existing local bundle
+
+- Preview exact managed source and target pins; identify added, changed and retired payloads.
+- Stage and verify before switching; preserve the previous revision and private workspace overlay.
+- Reopen the installed index by action; use the read-only diagnostic for actual recorded scope and version mismatches.
+- Update host/account qualification only from a new observed effect; preserve prior receipts. Actual permission revocation is separate.
+- See [staged update and rollback](../tools/README.md#existing-workspace-inspect-stage-activate-and-roll-back).

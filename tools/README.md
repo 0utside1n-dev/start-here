@@ -13,13 +13,13 @@
   - Optional repeatable `--select CAPABILITY_ID` includes that capability and its true dependencies. For example `--select registry.worker.install` includes local Worker source, not a deployment or a configured service. Direct adoption does not need the deployment payload.
   - `python3 .start-here/workspace.py verify-bundle .start-here --expected-revision PIN_FROM_GENERATION` compares bytes and a previously recorded pin. Omit the expected pin for consistency only. The content snapshot identifies copied source bytes, not a claim about a Git commit or source authenticity.
   - Documentation is included for discovery even when its executable payload is not selected. Run commands documented relative to the kit root from `.start-here`; use absolute paths for private data or run the compatibility entry from the private workspace. Never put private records in the reference bundle.
-  - The selected capabilities do not change authoritative storage or create operation receipts. Existing folders are not overwritten; no incremental upgrade or remote setup is implied.
+  - The selected capabilities do not change authoritative storage or create operation receipts. Existing folders are not overwritten by generation; use the separate staged bundle update below for a private existing workspace. No remote setup is implied.
   - From generated private folder use `python3 .start-here/workspace.py session records.json TASK_ID --actor SESSION_ID --index .start-here/modules.json` (Git route: pass a verified current export).
   - A full installed bundle is verified before selecting procedures. Changed bundle source/index → stop selection; reconcile source/version; no automatic overwrite. Legacy index-only folders still check their kernel and applicable module pins, but do not have full-bundle integrity.
 - Verify portable records: `python3 tools/workspace.py verify ./workspace-private/records.json`
 - Diagnose a saved profile: `python3 tools/workspace.py plan storage.files --profile ./workspace-private/profile.json --action save`
 - Export/recover local data: copy the complete private folder to separate private storage; validate records before adopting.
-  - If generation failed, inspect partial files and do not blindly retry.
+  - For new staged generation, an interrupted copy leaves the destination absent and a private sibling operation folder. After the operation plan has been saved, repeat the identical generate action from the same pinned source to reuse exact staged bytes; any conflict or existing destination is refused. Keep the operation receipt private. A nonempty stage without a saved plan (including an interruption during the first plan write) is refused until manually reconciled. Older partial masters still require reconciliation.
   - Keep previous folders intact; no automated destructive removal.
 - Maintainers: `python3 tools/workspace.py catalog --write` then `python3 tools/workspace.py check` and `python3 -m unittest discover -s tests`.
 
@@ -29,6 +29,26 @@
   - Supply a **separately observed current** mapping with `--operation-context PRIVATE_CURRENT_CONTEXT.json`. For each capability include `host`, `account` (stable redacted identity), `target`, `route`, `scope` as nonempty exact labels. Do not copy them blindly from an old receipt. The same alias under a changed account is not a match.
   - A `verified` observation's `receipt` object contains these five fields plus `id`, `capability_version`, `actions` (list of exact tested actions), `checked_at`, `expires_at` (timezone-aware ISO timestamps), `expected`, `actual`, `result: "pass"`. Choose validity appropriate to the actual check; no credential material. Historical string receipts are retained for traceability but never qualify a current operation. Missing, mismatched, expired, revoked or future-dated evidence does not qualify; keep the simpler route or recheck the actual operation. This is effect matching, not live authorization.
   - External setup scripts will be added as routes are qualified.
+
+## Existing workspace: inspect, stage, activate and roll back
+
+- Use the upgraded helper from a separately inspected, pinned source snapshot (outside the managed destination). No network or remote setup is performed.
+- Inputs: existing private workspace folder, independently retained current bundle pin, chosen compatible new source, exact target bundle pin. Compare source provenance and changes before applying. Content pins are not a publisher signature.
+- Read-only diagnostic: `python3 tools/workspace.py doctor PRIVATE_WORKSPACE --expected-revision OLD_PIN --action save --operation-context PRIVATE_CURRENT_CONTEXT.json`
+  - Reports installed dependency-closed payload, profile-selected capabilities, version/action/host/account/target/route/scope matches, revoked/unavailable dependencies, mismatches and unknown IDs after rollback. Omit operation context when unavailable; it will not assume qualification.
+  - Installed but unselected is not granted or adopted; selected but absent is not installed. No profile state, credential, permission, records, or live authority is modified.
+- Preview: `python3 tools/workspace.py update-preview PRIVATE_WORKSPACE --from-revision OLD_PIN`
+  - Defaults to existing installed selection; repeat `--select CAPABILITY_ID` for a deliberate **complete replacement selection**, including every capability to retain. A dependency closure is computed automatically. Selection here changes payload only; the private profile is the user's separate adoption choice.
+  - Inspect added, changed and removed-from-active paths. Retain returned target pin with the source revision; use `--source INSPECTED_SOURCE_FOLDER` if different from the running helper's source root.
+- Stage: `python3 tools/workspace.py update-stage PRIVATE_WORKSPACE --from-revision OLD_PIN --to-revision NEW_PIN`
+  - Use the same source and explicit selection as preview. Creates a private operation folder under `.start-here-updates/` keyed by both pins; exact already-written bytes are reused. Conflicting files, missing source, modified managed files, unexpected content or pin mismatch are refused. Keep the private operation folder; never publish or sync it to a public repository.
+- Stop other local workspace consumers/writers before switching. Run from outside the managed bundle. Single local writer only; not a concurrent or remote installer.
+  - `python3 tools/workspace.py update-activate PRIVATE_WORKSPACE --from-revision OLD_PIN --to-revision NEW_PIN`
+  - Prior verified bundle is retained; new bundle verified before and after activation. Root owner rules, private profile, receipts and task data are not copied, overwritten, or reverted.
+  - Inspect/resume: `python3 tools/workspace.py update-status PRIVATE_WORKSPACE --from-revision OLD_PIN --to-revision NEW_PIN`. If staging is incomplete and the operation plan was saved, rerun stage with the same source/selection. If interrupted between directory renames, explicitly repeat activate or choose rollback. Do not use a missing active bundle as authority.
+  - Roll back: `python3 tools/workspace.py update-rollback PRIVATE_WORKSPACE --from-revision OLD_PIN --to-revision NEW_PIN`. Retains candidate and restores prior bundle without rolling back subsequent task work. Changed active or prior bytes are refused rather than destroyed.
+- After activation/rollback: verify expected pin, run doctor and a real applicable continuation; reconcile private profile/selection and current receipts with the installed versions. A revoked or mismatched receipt is historical evidence, not current permission; real access revocation and any migration of authoritative storage are separate actions.
+- Scope: version-pinned local reference/payload staging and directory-rename recovery, not a power-loss durability guarantee or distributed lock. A partial initial folder from older releases or legacy index-only folder without a full bundle still requires manual reconciliation; do not blindly overwrite it.
 
 ## One entry resolver
 

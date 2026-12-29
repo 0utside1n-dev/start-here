@@ -7,3 +7,6 @@ workspace-private/
 *.sqlite-*
 *.db
 *.db-*
+
+.start-here-updates/
+.*.start-here-create/
