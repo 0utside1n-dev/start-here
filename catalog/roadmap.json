@@ -1,0 +1,624 @@
+{
+  "schema_version": "0.1",
+  "purpose": "Public maintainer gap navigation; not private task/claim state or permission.",
+  "gaps": [
+    {
+      "id": "G01",
+      "capabilities": [
+        "workspace.core",
+        "registry.repo",
+        "registry.worker.install"
+      ],
+      "outcome": "Portable record and operation contract",
+      "state": "partial",
+      "observed": "Local record/dependency/claim/history behavior and Python/JavaScript parity verified.",
+      "evidence": [
+        {
+          "kind": "kit-path",
+          "locator": "docs/records.md"
+        },
+        {
+          "kind": "public-source",
+          "locator": "https://github.com/0utside1n-dev/start-here/blob/096fc8fd6f2c1e0bfa147d73062aeda100a32405/tests/test_worker_parity.py"
+        }
+      ],
+      "remaining": "Actual selected remote backend and independent client parity.",
+      "next_proof": "Compare same typed fixture and actual exported state across qualified backends.",
+      "related": [
+        "G19"
+      ],
+      "owner_role": "kit maintainer/contributor; actual user grants remain separate",
+      "reopen_when": "Relevant source, capability, scope, version or observed result changes"
+    },
+    {
+      "id": "G02",
+      "capabilities": [
+        "registry.sheets",
+        "connector.google",
+        "connector.google.drive",
+        "connector.google.sheets"
+      ],
+      "outcome": "Typed Sheets state and readiness",
+      "state": "partial",
+      "observed": "Connected synthetic original-layout export, current-layout restore, typed cells/formulas and residual-claim readiness readback.",
+      "evidence": [
+        {
+          "kind": "kit-path",
+          "locator": "docs/sheets-registry.md"
+        },
+        {
+          "kind": "public-release",
+          "locator": "https://github.com/0utside1n-dev/start-here/pull/11"
+        }
+      ],
+      "remaining": "Separate account denial and real-user migration not verified.",
+      "next_proof": "Reopen exact current workbook with independently scoped authorized client; verify typed state and denied operations.",
+      "related": [
+        "G19"
+      ],
+      "owner_role": "kit maintainer/contributor; actual user grants remain separate",
+      "reopen_when": "Relevant source, capability, scope, version or observed result changes"
+    },
+    {
+      "id": "G03",
+      "capabilities": [
+        "workspace.core",
+        "storage.files"
+      ],
+      "outcome": "Dependency-closed pinned reference bundles",
+      "state": "verified-bounded",
+      "observed": "Offline generation, selected runtime packages, complete content pins and current module index verified.",
+      "evidence": [
+        {
+          "kind": "kit-path",
+          "locator": "tools/README.md"
+        },
+        {
+          "kind": "public-source",
+          "locator": "https://github.com/0utside1n-dev/start-here/blob/096fc8fd6f2c1e0bfa147d73062aeda100a32405/tests/test_workspace.py"
+        },
+        {
+          "kind": "public-release",
+          "locator": "https://github.com/0utside1n-dev/start-here/pull/12"
+        }
+      ],
+      "remaining": "Ordinary host adoption and publisher authenticity are separate.",
+      "next_proof": "Reopen the exact pinned bundle with an independent eligible consumer.",
+      "related": [
+        "G07",
+        "G14"
+      ],
+      "owner_role": "kit maintainer/contributor; actual user grants remain separate",
+      "reopen_when": "Relevant source, capability, scope, version or observed result changes"
+    },
+    {
+      "id": "G04",
+      "capabilities": [
+        "workspace.core",
+        "connector.github"
+      ],
+      "outcome": "Current operation qualification receipts",
+      "state": "verified-bounded",
+      "observed": "Local receipt scope matching rejects version/action/host/account/target/route/expiry drift and revoked observations.",
+      "evidence": [
+        {
+          "kind": "kit-path",
+          "locator": "tools/README.md"
+        },
+        {
+          "kind": "public-source",
+          "locator": "https://github.com/0utside1n-dev/start-here/blob/096fc8fd6f2c1e0bfa147d73062aeda100a32405/tests/test_bundle_lifecycle.py"
+        },
+        {
+          "kind": "public-release",
+          "locator": "https://github.com/0utside1n-dev/start-here/pull/12"
+        }
+      ],
+      "remaining": "Actual account access and permission/credential revocation not established by a receipt.",
+      "next_proof": "Check real observed action and denial under the selected scope; record historical versus current evidence.",
+      "related": [
+        "G13",
+        "G15"
+      ],
+      "owner_role": "kit maintainer/contributor; actual user grants remain separate",
+      "reopen_when": "Relevant source, capability, scope, version or observed result changes"
+    },
+    {
+      "id": "G05",
+      "capabilities": [
+        "registry.repo",
+        "repo.github"
+      ],
+      "outcome": "History anchors and conditional publication",
+      "state": "partial",
+      "observed": "Local independently retained history anchors reject rewrites; synthetic connected publication and readback observed.",
+      "evidence": [
+        {
+          "kind": "kit-path",
+          "locator": "docs/git-registry.md"
+        },
+        {
+          "kind": "kit-path",
+          "locator": "docs/github-connected-registry.md"
+        }
+      ],
+      "remaining": "Connected cross-session ancestry, distinct-publisher denial and branch controls.",
+      "next_proof": "Use independent current connector readback and retained anchor; prove rejection of divergent history.",
+      "related": [
+        "G13",
+        "G19"
+      ],
+      "owner_role": "kit maintainer/contributor; actual user grants remain separate",
+      "reopen_when": "Relevant source, capability, scope, version or observed result changes"
+    },
+    {
+      "id": "G06",
+      "capabilities": [
+        "registry.repo",
+        "registry.worker.install",
+        "registry.sheets",
+        "backup.external"
+      ],
+      "outcome": "Exact recovery and portable migration",
+      "state": "partial",
+      "observed": "Local exact claim recovery and Git/SQLite/Sheets mapping rehearsal, including reverse migration and stale holder denial.",
+      "evidence": [
+        {
+          "kind": "public-source",
+          "locator": "https://github.com/0utside1n-dev/start-here/blob/096fc8fd6f2c1e0bfa147d73062aeda100a32405/tests/test_migration.py"
+        },
+        {
+          "kind": "public-release",
+          "locator": "https://github.com/0utside1n-dev/start-here/pull/9"
+        },
+        {
+          "kind": "public-release",
+          "locator": "https://github.com/0utside1n-dev/start-here/pull/11"
+        }
+      ],
+      "remaining": "Remote restore and actual exclusive-writer authority switch unrun.",
+      "next_proof": "Rehearse selected backend, compare archive and both exports, retain source and verify stale writer denial.",
+      "related": [
+        "G19"
+      ],
+      "owner_role": "kit maintainer/contributor; actual user grants remain separate",
+      "reopen_when": "Relevant source, capability, scope, version or observed result changes"
+    },
+    {
+      "id": "G07",
+      "capabilities": [
+        "workspace.core",
+        "storage.files",
+        "host.library.chatgpt"
+      ],
+      "outcome": "One-entry current task continuation",
+      "state": "partial",
+      "observed": "Local action-specific entry and independently invoked fresh-context helpers continued manually transferred and native Library records; designated writer verified saved results.",
+      "evidence": [
+        {
+          "kind": "kit-path",
+          "locator": "examples/first-handoff.md"
+        },
+        {
+          "kind": "public-release",
+          "locator": "https://github.com/0utside1n-dev/start-here/pull/10"
+        },
+        {
+          "kind": "public-release",
+          "locator": "https://github.com/0utside1n-dev/start-here/pull/14"
+        }
+      ],
+      "remaining": "Ordinary independently initiated provider sessions and real user use remain unverified.",
+      "next_proof": "Use only public entry and current private reference in an independently initiated ordinary host.",
+      "related": [
+        "G13",
+        "G14"
+      ],
+      "owner_role": "kit maintainer/contributor; actual user grants remain separate",
+      "reopen_when": "Relevant source, capability, scope, version or observed result changes"
+    },
+    {
+      "id": "G08",
+      "capabilities": [
+        "workspace.core"
+      ],
+      "outcome": "Explicit module lifecycle and navigation",
+      "state": "verified-bounded",
+      "observed": "Actual prior bundle omitted decision module for revoke; new selector identifies missing, bytes/version/applicability/metadata drift; upgraded bundle reads intended guides only.",
+      "evidence": [
+        {
+          "kind": "kit-path",
+          "locator": "playbooks/module-lifecycle.md"
+        },
+        {
+          "kind": "public-source",
+          "locator": "https://github.com/0utside1n-dev/start-here/blob/096fc8fd6f2c1e0bfa147d73062aeda100a32405/tests/test_module_navigation.py"
+        },
+        {
+          "kind": "public-release",
+          "locator": "https://github.com/0utside1n-dev/start-here/pull/13"
+        }
+      ],
+      "remaining": "Different real host/account and private context adoption remain separate.",
+      "next_proof": "Use an independent selected host with changed action and recorded current module pin.",
+      "related": [
+        "G07",
+        "G13"
+      ],
+      "owner_role": "kit maintainer/contributor; actual user grants remain separate",
+      "reopen_when": "Relevant source, capability, scope, version or observed result changes"
+    },
+    {
+      "id": "G09",
+      "capabilities": [
+        "storage.files"
+      ],
+      "outcome": "Resumable setup, upgrade and rollback",
+      "state": "verified-bounded",
+      "observed": "Actual previous-release local folder upgraded, reopened, rolled back; private record and overlay intact; interruption regressions pass.",
+      "evidence": [
+        {
+          "kind": "public-source",
+          "locator": "https://github.com/0utside1n-dev/start-here/blob/096fc8fd6f2c1e0bfa147d73062aeda100a32405/tests/test_bundle_lifecycle.py"
+        },
+        {
+          "kind": "public-release",
+          "locator": "https://github.com/0utside1n-dev/start-here/pull/12"
+        }
+      ],
+      "remaining": "Legacy partial masters, concurrency, remote updates and power-loss guarantee not established.",
+      "next_proof": "Keep single writer; verify old/new pins and actual effect in chosen authorized host.",
+      "related": [
+        "G03",
+        "G10"
+      ],
+      "owner_role": "kit maintainer/contributor; actual user grants remain separate",
+      "reopen_when": "Relevant source, capability, scope, version or observed result changes"
+    },
+    {
+      "id": "G10",
+      "capabilities": [
+        "workspace.core",
+        "storage.files"
+      ],
+      "outcome": "Doctor and stale/revoked observations",
+      "state": "verified-bounded",
+      "observed": "Read-only diagnostic distinguishes selected, bundled, scoped receipt match and unknown after rollback.",
+      "evidence": [
+        {
+          "kind": "kit-path",
+          "locator": "tools/README.md"
+        },
+        {
+          "kind": "public-release",
+          "locator": "https://github.com/0utside1n-dev/start-here/pull/12"
+        }
+      ],
+      "remaining": "Actual external revocation and access denial unrun.",
+      "next_proof": "Compare real current account/action/target and negative effect with independent receipt.",
+      "related": [
+        "G04",
+        "G13"
+      ],
+      "owner_role": "kit maintainer/contributor; actual user grants remain separate",
+      "reopen_when": "Relevant source, capability, scope, version or observed result changes"
+    },
+    {
+      "id": "G11",
+      "capabilities": [
+        "workspace.core"
+      ],
+      "outcome": "Research source to reviewed finding and actual application",
+      "state": "open",
+      "observed": "Existing research/review and evidence templates provide a manual framework, not a qualified knowledge harness.",
+      "evidence": [
+        {
+          "kind": "kit-path",
+          "locator": "playbooks/research-review.md"
+        },
+        {
+          "kind": "kit-path",
+          "locator": "templates/evidence-receipt.md"
+        }
+      ],
+      "remaining": "Durable source, rights/freshness, finding, review and use or disposition with selected optional discovery route.",
+      "next_proof": "Demonstrate one actual question through source, checked finding, implemented or declined candidate, consumer result.",
+      "related": [
+        "G18",
+        "G20"
+      ],
+      "owner_role": "kit maintainer/contributor; actual user grants remain separate",
+      "reopen_when": "Relevant source, capability, scope, version or observed result changes"
+    },
+    {
+      "id": "G12",
+      "capabilities": [
+        "workspace.core"
+      ],
+      "outcome": "Optional operational records",
+      "state": "open",
+      "observed": "Core tasks/handoffs/decisions/context are implemented; optional ideas, concerns, approval and schedule extensions remain design only.",
+      "evidence": [
+        {
+          "kind": "kit-path",
+          "locator": "docs/records.md"
+        }
+      ],
+      "remaining": "Typed optional records and transitions across selected backend exports; opt-in authority.",
+      "next_proof": "Implement one useful extension without imposing it on the minimal route; check round-trip and denied scope.",
+      "related": [
+        "G19"
+      ],
+      "owner_role": "kit maintainer/contributor; actual user grants remain separate",
+      "reopen_when": "Relevant source, capability, scope, version or observed result changes"
+    },
+    {
+      "id": "G13",
+      "capabilities": [
+        "host.project",
+        "host.library.chatgpt",
+        "connector.composio",
+        "connector.github",
+        "connector.google.sheets",
+        "connector.google",
+        "connector.google.drive"
+      ],
+      "outcome": "Actual provider continuation routes",
+      "state": "partial",
+      "observed": "Native Library versions 0–3, two independently invoked fresh-context helpers and designated writer readback; connected synthetic Sheets/Git and optional Composio evidence.",
+      "evidence": [
+        {
+          "kind": "kit-path",
+          "locator": "recipes/providers.md"
+        },
+        {
+          "kind": "public-release",
+          "locator": "https://github.com/0utside1n-dev/start-here/pull/11"
+        },
+        {
+          "kind": "public-release",
+          "locator": "https://github.com/0utside1n-dev/start-here/pull/14"
+        }
+      ],
+      "remaining": "Ordinary independent Project/Library UI and separate provider/account tests; real-user workflow.",
+      "next_proof": "Two genuinely initiated authorized provider sessions retrieve same current record, save/reopen, distinguish fallback and denial.",
+      "related": [
+        "G07",
+        "G15"
+      ],
+      "owner_role": "kit maintainer/contributor; actual user grants remain separate",
+      "reopen_when": "Relevant source, capability, scope, version or observed result changes"
+    },
+    {
+      "id": "G14",
+      "capabilities": [
+        "workspace.core"
+      ],
+      "outcome": "Public link and pinned release entry",
+      "state": "partial",
+      "observed": "Public web retrieval opened the repository, identified its public visibility and followed the default-branch standalone guide. Offline bundles and connected exact-tree release readbacks are separate evidence.",
+      "evidence": [
+        {
+          "kind": "kit-path",
+          "locator": "README.md"
+        },
+        {
+          "kind": "kit-path",
+          "locator": "START-HERE.md"
+        },
+        {
+          "kind": "kit-path",
+          "locator": "STATUS.md"
+        },
+        {
+          "kind": "public-source",
+          "locator": "https://github.com/0utside1n-dev/start-here"
+        },
+        {
+          "kind": "public-source",
+          "locator": "https://github.com/0utside1n-dev/start-here/blob/main/START-HERE.md"
+        },
+        {
+          "kind": "public-release",
+          "locator": "https://github.com/0utside1n-dev/start-here/pull/14"
+        }
+      ],
+      "remaining": "Independent ordinary chat reader from the public link, anonymous retrieval of an exact immutable distribution, and completion of its minimal exercise. The public web retrieval could not open the exact pinned guide URL.",
+      "next_proof": "Verify an immutable public reference without credentials; complete the minimal exercise in a fresh ordinary chat without private project context.",
+      "related": [
+        "G03",
+        "G07"
+      ],
+      "owner_role": "kit maintainer/contributor; actual user grants remain separate",
+      "reopen_when": "Relevant source, capability, scope, version or observed result changes"
+    },
+    {
+      "id": "G15",
+      "capabilities": [
+        "registry.worker.install",
+        "registry.worker.adopt",
+        "registry.gateway",
+        "cloudflare.deploy"
+      ],
+      "outcome": "Authenticated Worker installation or adoption",
+      "state": "partial",
+      "observed": "Local Worker/D1-shaped HTTP scope and real SQLite tests plus recovery; direct plan independent of Sheets/Git.",
+      "evidence": [
+        {
+          "kind": "kit-path",
+          "locator": "worker/README.md"
+        },
+        {
+          "kind": "public-source",
+          "locator": "https://github.com/0utside1n-dev/start-here/blob/096fc8fd6f2c1e0bfa147d73062aeda100a32405/worker/test.mjs"
+        }
+      ],
+      "remaining": "Actual isolated remote gateway, separate scoped identities, role denial, deployment/adoption and restore.",
+      "next_proof": "With explicit applicable owner grant and zero-spend route, verify real effect and restore in selected isolated target.",
+      "related": [
+        "G06",
+        "G19"
+      ],
+      "owner_role": "kit maintainer/contributor; actual user grants remain separate",
+      "reopen_when": "Relevant source, capability, scope, version or observed result changes"
+    },
+    {
+      "id": "G16",
+      "capabilities": [
+        "collaboration.local-inbox",
+        "collaboration.inbox"
+      ],
+      "outcome": "Remote inbox and recipient effect",
+      "state": "partial",
+      "observed": "Local durable message/receipt ledger and independent synthetic acknowledgment/use; actual remote wake not implemented.",
+      "evidence": [
+        {
+          "kind": "kit-path",
+          "locator": "docs/local-inbox.md"
+        },
+        {
+          "kind": "public-source",
+          "locator": "https://github.com/0utside1n-dev/start-here/blob/096fc8fd6f2c1e0bfa147d73062aeda100a32405/tests/test_inbox.py"
+        }
+      ],
+      "remaining": "Authenticated sender/receiver scopes, delivery vs real consumption, remote wake/no-wake and restore.",
+      "next_proof": "Under actual opt-in scope, verify delivery, receiver action, refusal, no-wake control and restore.",
+      "related": [
+        "G17"
+      ],
+      "owner_role": "kit maintainer/contributor; actual user grants remain separate",
+      "reopen_when": "Relevant source, capability, scope, version or observed result changes"
+    },
+    {
+      "id": "G17",
+      "capabilities": [
+        "collaboration.manual",
+        "collaboration.local-inbox",
+        "collaboration.inbox"
+      ],
+      "outcome": "Scoped independent coordination and swarm",
+      "state": "partial",
+      "observed": "Manual distinct task owners and local message ledger; no runtime swarm or schedule claim.",
+      "evidence": [
+        {
+          "kind": "kit-path",
+          "locator": "recipes/collaboration.md"
+        },
+        {
+          "kind": "kit-path",
+          "locator": "docs/local-inbox.md"
+        }
+      ],
+      "remaining": "Actual parallel independent scoped tasks and integration, bounded wake/schedule, stop and recovery.",
+      "next_proof": "Demonstrate two independent eligible agents with actual shared outcome and effect receipts, preserve distinct authority.",
+      "related": [
+        "G12",
+        "G16"
+      ],
+      "owner_role": "kit maintainer/contributor; actual user grants remain separate",
+      "reopen_when": "Relevant source, capability, scope, version or observed result changes"
+    },
+    {
+      "id": "G18",
+      "capabilities": [
+        "workspace.core"
+      ],
+      "outcome": "Source-family provenance and rights",
+      "state": "partial",
+      "observed": "Public generic kit has an MIT license and documented contribution/privacy requirements. Maintainer release reviews and scans are performed, but their private receipts are not a reusable public source-family rights inventory.",
+      "evidence": [
+        {
+          "kind": "kit-path",
+          "locator": "LICENSE"
+        },
+        {
+          "kind": "kit-path",
+          "locator": "CONTRIBUTING.md"
+        },
+        {
+          "kind": "kit-path",
+          "locator": "SECURITY.md"
+        }
+      ],
+      "remaining": "Publicly checkable current mapped reusable assets and rights decisions; candidates are not copied without rights. A private scan does not establish third-party rights.",
+      "next_proof": "Record exact public source/edition/rights/version or reason to adapt, exclude or retain privately.",
+      "related": [
+        "G11",
+        "G20"
+      ],
+      "owner_role": "kit maintainer/contributor; actual user grants remain separate",
+      "reopen_when": "Relevant source, capability, scope, version or observed result changes"
+    },
+    {
+      "id": "G19",
+      "capabilities": [
+        "storage.files",
+        "registry.repo",
+        "registry.sheets",
+        "registry.worker.install",
+        "backup.external"
+      ],
+      "outcome": "Whole authoritative migration and operational restore",
+      "state": "partial",
+      "observed": "Offline Git archival restore, typed mappings, local Worker/SQLite and isolated connected Sheets migration comparison.",
+      "evidence": [
+        {
+          "kind": "public-source",
+          "locator": "https://github.com/0utside1n-dev/start-here/blob/096fc8fd6f2c1e0bfa147d73062aeda100a32405/tests/test_migration.py"
+        },
+        {
+          "kind": "public-release",
+          "locator": "https://github.com/0utside1n-dev/start-here/pull/9"
+        },
+        {
+          "kind": "public-release",
+          "locator": "https://github.com/0utside1n-dev/start-here/pull/11"
+        }
+      ],
+      "remaining": "Actual remote selected backend cutover, single writer, permission, rollback and current independent consumer.",
+      "next_proof": "Select only true needed backends; verify source freeze, archive/target readback, reversible adoption and stale writer denial.",
+      "related": [
+        "G02",
+        "G06",
+        "G15"
+      ],
+      "owner_role": "kit maintainer/contributor; actual user grants remain separate",
+      "reopen_when": "Relevant source, capability, scope, version or observed result changes"
+    },
+    {
+      "id": "G20",
+      "capabilities": [
+        "workspace.core"
+      ],
+      "outcome": "Evidence-backed public gap and adoption loop",
+      "state": "partial",
+      "observed": "Public releases link verified increments and limitations; this structured view identifies current bounded observations and remaining proof.",
+      "evidence": [
+        {
+          "kind": "kit-path",
+          "locator": "STATUS.md"
+        },
+        {
+          "kind": "public-release",
+          "locator": "https://github.com/0utside1n-dev/start-here/pull/12"
+        },
+        {
+          "kind": "public-release",
+          "locator": "https://github.com/0utside1n-dev/start-here/pull/13"
+        },
+        {
+          "kind": "public-release",
+          "locator": "https://github.com/0utside1n-dev/start-here/pull/14"
+        }
+      ],
+      "remaining": "Actual sourced finding to implementation to independently used outcome across ordinary workflows; keep coverage current.",
+      "next_proof": "Reopen affected evidence/version and update one canonical gap entry with observed effect, limitations and next proof.",
+      "related": [
+        "G11",
+        "G18"
+      ],
+      "owner_role": "kit maintainer/contributor; actual user grants remain separate",
+      "reopen_when": "Relevant source, capability, scope, version or observed result changes"
+    }
+  ]
+}
